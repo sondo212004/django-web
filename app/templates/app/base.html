@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>
+      {% block title %}ShopWear{% endblock title %} | Cửa hàng quần áo
+    </title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="container">
+        <div class="row">
+          🚚 Miễn phí vận chuyển cho đơn từ <b>499K</b> · 🔁 Đổi trả trong
+          <b>30 ngày</b> · ☎️ Hỗ trợ <b>24/7</b>
+        </div>
+      </div>
+    </div>
+
+    <header>
+      <div class="container nav">
+        <a class="brand" href="{% url 'home' %}">
+          <span class="mark" aria-hidden="true"></span>
+          <span>ShopWear</span>
+        </a>
+
+        <nav class="nav-links">
+          <a href="{% url 'home' %}">Trang chủ</a>
+          <a href="#">Sản phẩm</a>
+          <a href="#">Nam</a>
+          <a href="#">Nữ</a>
+          <a href="#">Sale</a>
+          <a href="#">Liên hệ</a>
+        </nav>
+
+        <div class="actions">
+          <a href="{% url 'cart' %}" class="icon-btn" aria-label="Giỏ hàng">
+            🛒 <span class="badge">{{ cart.total_items|default:0 }}</span>
+          </a>
+
+          {% if user.role == "admin" %}
+          <div class="user-menu">
+            <a
+              href="{% url 'admin_dashboard' %}"
+              class="icon-btn"
+              aria-label="Quản trị"
+            >
+              👑 <span class="hide-sm">Quản trị</span>
+            </a>
+          </div>
+          {% elif user %}
+          <div class="user-menu" style={'margin':10px}>
+            <a href="{% url 'profile' %}" class="icon-btn" aria-label="Hồ sơ">
+              👤 <span class="hide-sm">Hồ sơ</span>
+            </a>
+            <a href="{% url 'orders_list' %}" class="icon-btn" aria-label="Đơn hàng">
+              📦 <span class="hide-sm">Đơn hàng</span>
+            </a>
+            <a
+              href="{% url 'logout' %}"
+              class="icon-btn logout-btn"
+              aria-label="Đăng xuất"
+            >
+              🚪 <span class="hide-sm">Đăng xuất</span>
+            </a>
+          </div>
+          {% else %}
+          <div class="auth-menu">
+            <a href="{% url 'login' %}" class="icon-btn" aria-label="Đăng nhập">
+              🔑 <span class="hide-sm">Đăng nhập</span>
+            </a>
+            <a
+              href="{% url 'register' %}"
+              class="btn btn-sm"
+              aria-label="Đăng ký"
+            >
+              <span class="hide-sm">Đăng ký</span>
+            </a>
+          </div>
+          {% endif %}
+
+          <button class="menu-toggle icon-btn" aria-label="Menu">☰</button>
+        </div>
+      </div>
+    </header>
+
+    <main>{% block content %} {% endblock content %}</main>
+
+    <section class="container newsletter" aria-label="Đăng ký bản tin">
+      <div class="row">
+        <div>
+          <h3>Nhận ưu đãi độc quyền</h3>
+          <p>
+            Đăng ký để nhận voucher 10% cho đơn đầu tiên và cập nhật sớm các bộ
+            sưu tập mới.
+          </p>
+        </div>
+        <form
+          onsubmit="event.preventDefault(); alert('Cảm ơn bạn đã đăng ký!');"
+        >
+          <input
+            class="field"
+            type="email"
+            placeholder="Nhập email của bạn"
+            required
+          />
+          <button class="btn" type="submit">Đăng ký</button>
+        </form>
+      </div>
+    </section>
+
+    <footer class="container">
+      <div class="f-grid">
+        <div class="f-col">
+          <div class="brand">
+            <span class="mark"></span><span>ShopWear</span>
+          </div>
+          <p class="copyright">© 2025 ShopWear. All rights reserved.</p>
+        </div>
+        <div class="f-col">
+          <h4>Mua sắm</h4>
+          <a href="#">Sản phẩm</a>
+          <a href="#">Bộ sưu tập</a>
+          <a href="#">Khuyến mãi</a>
+        </div>
+        <div class="f-col">
+          <h4>Hỗ trợ</h4>
+          <a href="#">Liên hệ</a>
+          <a href="#">Vận chuyển & trả hàng</a>
+          <a href="#">Bảo mật</a>
+        </div>
+        <div class="f-col">
+          <h4>Kết nối</h4>
+          <a href="#">Facebook</a>
+          <a href="#">Instagram</a>
+          <a href="#">TikTok</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}"></script>
+  </body>
+</html>

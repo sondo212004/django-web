@@ -1,0 +1,470 @@
+{% extends "admin/base_admin.html" %} {% load static %} {% block title %}Chi tiết đơn
+hàng #{{ order.id }} - Admin{% endblock %} {% block content %}
+<div
+  class="container"
+  style="max-width: 1200px; margin: 0 auto; padding: 40px 20px"
+>
+  <!-- Header -->
+  <div style="text-align: center; margin-bottom: 40px">
+    <h1
+      style="
+        font-size: 36px;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 12px;
+      "
+    >
+      🛒 Chi tiết đơn hàng Admin
+    </h1>
+    <p style="font-size: 18px; color: #7f8c8d">
+      Đơn hàng #{{ order.id }} - {{ order.order_date|date:"d/m/Y H:i" }}
+    </p>
+  </div>
+
+  <!-- Order Status Card -->
+  <div
+    style="
+      background: white;
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 32px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    "
+  >
+    <div
+      style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+      "
+    >
+      <div>
+        <h2
+          style="
+            margin: 0 0 8px;
+            font-size: 24px;
+            font-weight: 600;
+            color: #2c3e50;
+          "
+        >
+          Trạng thái đơn hàng
+        </h2>
+        <div style="display: flex; align-items: center; gap: 12px">
+          {% if order.status == 'pending' %}
+          <span
+            style="
+              background: linear-gradient(135deg, #f39c12, #e67e22);
+              color: white;
+              padding: 8px 16px;
+              border-radius: 20px;
+              font-weight: 600;
+            "
+          >
+            ⏳ {{ order.status_display }}
+          </span>
+          {% elif order.status == 'processing' %}
+          <span
+            style="
+              background: linear-gradient(135deg, #3498db, #2980b9);
+              color: white;
+              padding: 8px 16px;
+              border-radius: 20px;
+              font-weight: 600;
+            "
+          >
+            🔄 {{ order.status_display }}
+          </span>
+          {% elif order.status == 'shipped' %}
+          <span
+            style="
+              background: linear-gradient(135deg, #9b59b6, #8e44ad);
+              color: white;
+              padding: 8px 16px;
+              border-radius: 20px;
+              font-weight: 600;
+            "
+          >
+            🚚 {{ order.status_display }}
+          </span>
+          {% elif order.status == 'delivered' %}
+          <span
+            style="
+              background: linear-gradient(135deg, #27ae60, #229954);
+              color: white;
+              padding: 8px 16px;
+              border-radius: 20px;
+              font-weight: 600;
+            "
+          >
+            ✅ {{ order.status_display }}
+          </span>
+          {% elif order.status == 'cancelled' %}
+          <span
+            style="
+              background: linear-gradient(135deg, #e74c3c, #c0392b);
+              color: white;
+              padding: 8px 16px;
+              border-radius: 20px;
+              font-weight: 600;
+            "
+          >
+            ❌ {{ order.status_display }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="text-align: right">
+        <div style="font-size: 14px; color: #7f8c8d; margin-bottom: 4px">
+          Tổng giá trị
+        </div>
+        <div style="font-size: 28px; font-weight: 700; color: #e74c3c">
+          {{ order.total_amount|floatformat:0 }}₫
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Information -->
+  <div
+    style="
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 32px;
+      margin-bottom: 32px;
+    "
+  >
+    <!-- Customer Information -->
+    <div
+      style="
+        background: white;
+        border-radius: 16px;
+        padding: 32px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      "
+    >
+      <h3
+        style="
+          margin: 0 0 20px;
+          font-size: 20px;
+          font-weight: 600;
+          color: #2c3e50;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        "
+      >
+        👤 Thông tin khách hàng
+      </h3>
+      <div style="line-height: 1.6; color: #555">
+        <div style="margin-bottom: 12px">
+          <strong>Tên:</strong> {{order.user.full_name|default:order.user.username }}
+        </div>
+        <div style="margin-bottom: 12px">
+          <strong>Email:</strong> {{ order.user.email }}
+        </div>
+        {% if order.user.phone %}
+        <div style="margin-bottom: 12px">
+          <strong>Số điện thoại:</strong> {{ order.user.phone }}
+        </div>
+        {% endif %} {% if order.user.address %}
+        <div style="margin-bottom: 12px">
+          <strong>Địa chỉ:</strong><br />
+          {{ order.user.address }}
+        </div>
+        {% endif %}
+        <div style="margin-bottom: 12px">
+          <strong>Ngày tham gia:</strong> {{ order.user.created_at|date:"d/m/Y"}}
+        </div>
+      </div>
+    </div>
+
+    <!-- Shipping Information -->
+    <div
+      style="
+        background: white;
+        border-radius: 16px;
+        padding: 32px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      "
+    >
+      <h3
+        style="
+          margin: 0 0 20px;
+          font-size: 20px;
+          font-weight: 600;
+          color: #2c3e50;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        "
+      >
+        📍 Thông tin giao hàng
+      </h3>
+      <div style="line-height: 1.6; color: #555">
+        <div style="margin-bottom: 12px">
+          <strong>Địa chỉ:</strong><br />
+          {{ order.shipping_address }}
+        </div>
+        {% if order.shipping_phone %}
+        <div style="margin-bottom: 12px">
+          <strong>Số điện thoại:</strong> {{ order.shipping_phone }}
+        </div>
+        {% endif %} {% if order.shipping_name %}
+        <div style="margin-bottom: 12px">
+          <strong>Người nhận:</strong> {{ order.shipping_name }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Payment Information -->
+    <div
+      style="
+        background: white;
+        border-radius: 16px;
+        padding: 32px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      "
+    >
+      <h3
+        style="
+          margin: 0 0 20px;
+          font-size: 20px;
+          font-weight: 600;
+          color: #2c3e50;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        "
+      >
+        💳 Thông tin thanh toán
+      </h3>
+      <div style="line-height: 1.6; color: #555">
+        <div style="margin-bottom: 12px">
+          <strong>Phương thức:</strong> {{ order.payment_method_display }}
+        </div>
+        <div style="margin-bottom: 12px">
+          <strong>Trạng thái:</strong>
+          {% if order.payment_status == 'paid' %}
+          <span style="color: #27ae60; font-weight: 600"
+            >✅ {{ order.payment_status_display }}</span
+          >
+          {% elif order.payment_status == 'unpaid' %}
+          <span style="color: #f39c12; font-weight: 600"
+            >⏳ {{ order.payment_status_display }}</span
+          >
+          {% elif order.payment_status == 'refunded' %}
+          <span style="color: #e74c3c; font-weight: 600"
+            >🔄 {{ order.payment_status_display }}</span
+          >
+          {% endif %}
+        </div>
+        <div style="margin-bottom: 12px">
+          <strong>Ngày đặt:</strong> {{ order.order_date|date:"d/m/Y H:i" }}
+        </div>
+        {% if order.updated_at %}
+        <div style="margin-bottom: 12px">
+          <strong>Cập nhật lần cuối:</strong> {{ order.updated_at|date:"d/m/Y
+          H:i" }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Items -->
+  <div
+    style="
+      background: white;
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      margin-bottom: 32px;
+    "
+  >
+    <h3
+      style="
+        margin: 0 0 24px;
+        font-size: 20px;
+        font-weight: 600;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      "
+    >
+      🛍️ Sản phẩm đã đặt ({{ order.total_items }} sản phẩm)
+    </h3>
+
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      {% for item in order.items.all %}
+      <div
+        style="
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 20px;
+          background: #f8f9fa;
+          border-radius: 12px;
+          border: 1px solid #e9ecef;
+        "
+      >
+        <!-- Product Image -->
+        <div style="flex-shrink: 0">
+          {% if item.product.image_url %}
+          <img
+            src="{{ item.product.image_url }}"
+            alt="{{ item.product.name }}"
+            style="
+              width: 80px;
+              height: 80px;
+              object-fit: cover;
+              border-radius: 8px;
+            "
+          />
+          {% else %}
+          <div
+            style="
+              width: 80px;
+              height: 80px;
+              background: linear-gradient(135deg, #f1f3f4, #e8eaed);
+              border-radius: 8px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: #9aa0a6;
+              font-size: 24px;
+            "
+          >
+            📦
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Product Info -->
+        <div style="flex: 1; min-width: 0">
+          <h4
+            style="
+              margin: 0 0 8px;
+              font-size: 18px;
+              font-weight: 600;
+              color: #2c3e50;
+            "
+          >
+            {{ item.product.name }}
+          </h4>
+          {% if item.variant %}
+          <div style="margin-bottom: 8px">
+            <span
+              style="
+                background: #667eea;
+                color: white;
+                padding: 4px 8px;
+                border-radius: 6px;
+                font-size: 12px;
+                font-weight: 500;
+              "
+            >
+              {{ item.variant.size }}{% if item.variant.color %} - {{
+              item.variant.color }}{% endif %}
+            </span>
+          </div>
+          {% endif %}
+          <div style="color: #7f8c8d; font-size: 14px">
+            {% if item.product.brand %}{{ item.product.brand }} • {% endif %} Số
+            lượng: {{ item.quantity }}
+          </div>
+        </div>
+
+        <!-- Price -->
+        <div style="text-align: right; flex-shrink: 0">
+          <div style="font-size: 18px; font-weight: 700; color: #e74c3c">
+            {{ item.total_price|floatformat:0 }}₫
+          </div>
+          <div style="font-size: 14px; color: #7f8c8d">
+            {{ item.price|floatformat:0 }}₫ × {{ item.quantity }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Order Summary -->
+  <div
+    style="
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 16px;
+      padding: 32px;
+      color: white;
+    "
+  >
+    <h3 style="margin: 0 0 20px; font-size: 20px; font-weight: 600">
+      📊 Tóm tắt đơn hàng
+    </h3>
+    <div
+      style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+      "
+    >
+      <div>
+        <div style="font-size: 14px; opacity: 0.9; margin-bottom: 4px">
+          Tổng số sản phẩm
+        </div>
+        <div style="font-size: 24px; font-weight: 700">
+          {{ order.total_items }}
+        </div>
+      </div>
+      <div style="text-align: right">
+        <div style="font-size: 14px; opacity: 0.9; margin-bottom: 4px">
+          Tổng giá trị
+        </div>
+        <div style="font-size: 32px; font-weight: 700">
+          {{ order.total_amount|floatformat:0 }}₫
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div
+    style="display: flex; gap: 16px; justify-content: center; margin-top: 32px"
+  >
+    <a
+      href="{% url 'admin_orders' %}"
+      style="
+        padding: 16px 32px;
+        background: #6c757d;
+        color: white;
+        text-decoration: none;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+      "
+    >
+      ← Quay lại danh sách đơn hàng
+    </a>
+    <a
+      href="{% url 'admin_dashboard' %}"
+      style="
+        padding: 16px 32px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+      "
+    >
+      🏠 Về Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}

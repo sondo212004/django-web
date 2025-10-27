@@ -1,0 +1,254 @@
+{% extends 'app/base.html' %} {% load static %} {% block content %}
+
+<section class="container" style="margin-top: 40px; margin-bottom: 40px">
+  <div style="max-width: 600px; margin: 0 auto">
+    <!-- Header -->
+    <div style="text-align: center; margin-bottom: 40px">
+      <div
+        style="
+          width: 80px;
+          height: 80px;
+          background: linear-gradient(135deg, #007bff, #0056b3);
+          border-radius: 50%;
+          margin: 0 auto 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 32px;
+          color: white;
+          font-weight: bold;
+        "
+      >
+        ✏️
+      </div>
+      <h1 style="margin-bottom: 8px; color: #333">Chỉnh sửa thông tin</h1>
+      <p style="color: #666; font-size: 16px">
+        Cập nhật thông tin cá nhân của bạn
+      </p>
+    </div>
+
+    <!-- Form chỉnh sửa -->
+    <div
+      style="
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 30px;
+        margin-bottom: 30px;
+      "
+    >
+      <form method="post" style="display: grid; gap: 24px">
+        {% csrf_token %}
+
+        <!-- Full Name -->
+        <div>
+          <label
+            for="full_name"
+            style="
+              display: block;
+              font-weight: 500;
+              color: #333;
+              margin-bottom: 8px;
+              font-size: 16px;
+            "
+          >
+            Họ và tên
+          </label>
+          <input
+            type="text"
+            id="full_name"
+            name="full_name"
+            value="{{ user_details.full_name|default:'' }}"
+            placeholder="Nhập họ và tên đầy đủ"
+            style="
+              width: 100%;
+              padding: 12px 16px;
+              border: 2px solid #e0e0e0;
+              border-radius: 8px;
+              font-size: 16px;
+              outline: none;
+              transition: border-color 0.3s;
+              box-sizing: border-box;
+            "
+            onfocus="this.style.borderColor='#007bff'"
+            onblur="this.style.borderColor='#e0e0e0'"
+          />
+        </div>
+
+        <!-- Phone -->
+        <div>
+          <label
+            for="phone"
+            style="
+              display: block;
+              font-weight: 500;
+              color: #333;
+              margin-bottom: 8px;
+              font-size: 16px;
+            "
+          >
+            Số điện thoại
+          </label>
+          <input
+            type="tel"
+            id="phone"
+            name="phone"
+            value="{{ user_details.phone|default:'' }}"
+            placeholder="Nhập số điện thoại"
+            style="
+              width: 100%;
+              padding: 12px 16px;
+              border: 2px solid #e0e0e0;
+              border-radius: 8px;
+              font-size: 16px;
+              outline: none;
+              transition: border-color 0.3s;
+              box-sizing: border-box;
+            "
+            onfocus="this.style.borderColor='#007bff'"
+            onblur="this.style.borderColor='#e0e0e0'"
+          />
+        </div>
+
+        <!-- Address -->
+        <div>
+          <label
+            for="address"
+            style="
+              display: block;
+              font-weight: 500;
+              color: #333;
+              margin-bottom: 8px;
+              font-size: 16px;
+            "
+          >
+            Địa chỉ
+          </label>
+          <textarea
+            id="address"
+            name="address"
+            placeholder="Nhập địa chỉ đầy đủ"
+            rows="4"
+            style="
+              width: 100%;
+              padding: 12px 16px;
+              border: 2px solid #e0e0e0;
+              border-radius: 8px;
+              font-size: 16px;
+              outline: none;
+              transition: border-color 0.3s;
+              box-sizing: border-box;
+              resize: vertical;
+              font-family: inherit;
+            "
+            onfocus="this.style.borderColor='#007bff'"
+            onblur="this.style.borderColor='#e0e0e0'"
+          >
+{{ user_details.address|default:'' }}</textarea
+          >
+        </div>
+
+        <!-- Thông tin không thể chỉnh sửa -->
+        <div
+          style="
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 4px solid #007bff;
+          "
+        >
+          <h3 style="margin-bottom: 16px; color: #333; font-size: 16px">
+            📋 Thông tin không thể chỉnh sửa
+          </h3>
+          <div style="display: grid; gap: 12px; font-size: 14px">
+            <div style="display: flex; justify-content: space-between">
+              <span style="color: #666">Tên đăng nhập:</span>
+              <span style="color: #333; font-weight: 500"
+                >{{ user.username }}</span
+              >
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span style="color: #666">Email:</span>
+              <span style="color: #333; font-weight: 500"
+                >{{ user_details.email }}</span
+              >
+            </div>
+            <div style="display: flex; justify-content: space-between">
+              <span style="color: #666">Vai trò:</span>
+              <span style="color: #333; font-weight: 500"
+                >{{ user_details.role|title }}</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Buttons -->
+        <div
+          style="
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+          "
+        >
+          <button
+            type="submit"
+            style="
+              padding: 12px 24px;
+              background: #28a745;
+              color: white;
+              border: none;
+              border-radius: 8px;
+              font-weight: 500;
+              cursor: pointer;
+              font-size: 16px;
+              transition: background 0.3s;
+            "
+            onmouseover="this.style.background='#1e7e34'"
+            onmouseout="this.style.background='#28a745'"
+          >
+            💾 Lưu thay đổi
+          </button>
+
+          <a
+            href="{% url 'profile' %}"
+            style="
+              padding: 12px 24px;
+              background: #6c757d;
+              color: white;
+              text-decoration: none;
+              border-radius: 8px;
+              font-weight: 500;
+              font-size: 16px;
+              transition: background 0.3s;
+              display: inline-block;
+            "
+            onmouseover="this.style.background='#545b62'"
+            onmouseout="this.style.background='#6c757d'"
+          >
+            ❌ Hủy bỏ
+          </a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Thông báo -->
+    <div
+      style="
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+        padding: 16px;
+        border-radius: 8px;
+        text-align: center;
+        font-size: 14px;
+      "
+    >
+      <strong>💡 Lưu ý:</strong> Thông tin sẽ được cập nhật ngay lập tức sau khi
+      bạn nhấn "Lưu thay đổi"
+    </div>
+  </div>
+</section>
+
+{% endblock content %}

@@ -1,0 +1,280 @@
+{% extends 'app/base.html' %} {% load static %} {% block content %}
+
+<section class="container" style="margin-top: 40px; margin-bottom: 40px">
+  <div style="max-width: 800px; margin: 0 auto">
+    <!-- Header Profile -->
+    <div style="text-align: center; margin-bottom: 40px">
+      <div
+        style="
+          width: 120px;
+          height: 120px;
+          background: linear-gradient(135deg, #007bff, #0056b3);
+          border-radius: 50%;
+          margin: 0 auto 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 48px;
+          color: white;
+          font-weight: bold;
+        "
+      >
+        {{ user.username|first|upper }}
+      </div>
+      <h1 style="margin-bottom: 8px; color: #333">
+        {{ user_details.full_name|default:user.username }}
+      </h1>
+      <p style="color: #666; font-size: 16px">@{{ user.username }}</p>
+      <div
+        style="
+          display: inline-block;
+          background: #e8f5e8;
+          color: #2d5a2d;
+          padding: 4px 12px;
+          border-radius: 20px;
+          font-size: 14px;
+          font-weight: 500;
+          margin-top: 8px;
+        "
+      >
+        {{ user_details.role|title }}
+      </div>
+    </div>
+
+    <!-- Thông tin cá nhân -->
+    <div
+      style="
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 30px;
+        margin-bottom: 30px;
+      "
+    >
+      <h2
+        style="
+          margin-bottom: 24px;
+          color: #333;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        "
+      >
+        <span style="font-size: 24px">👤</span>
+        Thông tin cá nhân
+      </h2>
+
+      <div style="display: grid; gap: 20px">
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+          "
+        >
+          <div style="font-size: 20px">📧</div>
+          <div>
+            <div style="font-weight: 500; color: #333; margin-bottom: 4px">
+              Email
+            </div>
+            <div style="color: #666">{{ user_details.email }}</div>
+          </div>
+        </div>
+
+        {% if user_details.phone %}
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+          "
+        >
+          <div style="font-size: 20px">📱</div>
+          <div>
+            <div style="font-weight: 500; color: #333; margin-bottom: 4px">
+              Số điện thoại
+            </div>
+            <div style="color: #666">{{ user_details.phone }}</div>
+          </div>
+        </div>
+        {% endif %} {% if user_details.address %}
+        <div
+          style="
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+          "
+        >
+          <div style="font-size: 20px; margin-top: 2px">📍</div>
+          <div>
+            <div style="font-weight: 500; color: #333; margin-bottom: 4px">
+              Địa chỉ
+            </div>
+            <div style="color: #666; line-height: 1.5">
+              {{ user_details.address }}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+          "
+        >
+          <div style="font-size: 20px">📅</div>
+          <div>
+            <div style="font-weight: 500; color: #333; margin-bottom: 4px">
+              Ngày tham gia
+            </div>
+            <div style="color: #666">
+              {{ user_details.created_at|date:"d/m/Y" }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thống kê hoạt động -->
+    <div
+      style="
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 30px;
+        margin-bottom: 30px;
+      "
+    >
+      <h2
+        style="
+          margin-bottom: 24px;
+          color: #333;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        "
+      >
+        <span style="font-size: 24px">📊</span>
+        Thống kê hoạt động
+      </h2>
+
+      <style>
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+        .stat-card { background: #fff; border: 1px solid #eaecef; border-radius: 12px; padding: 18px; box-shadow: 0 2px 10px rgba(17,24,39,0.04); transition: box-shadow .2s ease, transform .06s ease; text-align: center; }
+        .stat-card:hover { box-shadow: 0 8px 24px rgba(17,24,39,0.08); transform: translateY(-1px); }
+        .stat-icon { width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #f3f4f6; font-size: 22px; margin-bottom: 10px; }
+        .stat-number { font-size: 28px; font-weight: 800; color: #111827; line-height: 1; margin-bottom: 4px; }
+        .stat-label { font-size: 13px; color: #6b7280; font-weight: 600; letter-spacing: .2px; }
+      </style>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🛒</div>
+          <div class="stat-number">{{ user_details.orders.count }}</div>
+          <div class="stat-label">Đơn hàng</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-number">0</div>
+          <div class="stat-label">Đánh giá</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">💝</div>
+          <div class="stat-number">0</div>
+          <div class="stat-label">Yêu thích</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div
+      style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap"
+    >
+      <a
+        href="{% url 'home' %}"
+        style="
+          padding: 12px 24px;
+          background: #007bff;
+          color: white;
+          text-decoration: none;
+          border-radius: 8px;
+          font-weight: 500;
+          transition: background 0.3s;
+        "
+        onmouseover="this.style.background='#0056b3'"
+        onmouseout="this.style.background='#007bff'"
+      >
+        🏠 Về trang chủ
+      </a>
+
+      <a
+        href="{% url 'edit_profile' %}"
+        style="
+          padding: 12px 24px;
+          background: #28a745;
+          color: white;
+          text-decoration: none;
+          border-radius: 8px;
+          font-weight: 500;
+          transition: background 0.3s;
+        "
+        onmouseover="this.style.background='#1e7e34'"
+        onmouseout="this.style.background='#28a745'"
+      >
+        ✏️ Chỉnh sửa profile
+      </a>
+
+      <a
+        href="{% url 'orders_list' %}"
+        style="
+          padding: 12px 24px;
+          background: #6f42c1;
+          color: white;
+          text-decoration: none;
+          border-radius: 8px;
+          font-weight: 500;
+          transition: background 0.3s;
+        "
+        onmouseover="this.style.background='#5a2d91'"
+        onmouseout="this.style.background='#6f42c1'"
+      >
+        📦 Đơn hàng của tôi
+      </a>
+
+      <a
+        href="{% url 'logout' %}"
+        style="
+          padding: 12px 24px;
+          background: #dc3545;
+          color: white;
+          text-decoration: none;
+          border-radius: 8px;
+          font-weight: 500;
+          transition: background 0.3s;
+        "
+        onmouseover="this.style.background='#c82333'"
+        onmouseout="this.style.background='#dc3545'"
+      >
+        🚪 Đăng xuất
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock content %}

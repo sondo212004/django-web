@@ -1,0 +1,985 @@
+{% extends 'app/base.html' %} {% load static %} {% block content %}
+
+<script>
+  // Pass data to JavaScript
+  window.PRODUCT_ID = {{ product.id }};
+  window.USER_ID = {{ user.user_id|default:"null" }};
+</script>
+
+<style>
+  :root {
+    --primary: #2563eb; /* modern blue */
+    --primary-600: #1d4ed8;
+    --primary-700: #1e40af;
+    --success: #16a34a;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text: #111827;
+    --muted: #6b7280;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --ring: rgba(37, 99, 235, 0.15);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
+    --shadow: 0 6px 16px rgba(0,0,0,0.06);
+    --gradient: linear-gradient(135deg,#6366f1 0%, #22d3ee 35%, #22c55e 70%, #f59e0b 100%);
+    --gradient-2: linear-gradient(135deg,#f43f5e 0%, #8b5cf6 50%, #22d3ee 100%);
+  }
+
+  /* Responsive cho sản phẩm liên quan */
+  .related-products-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  
+  /* Tablet */
+  @media (max-width: 1024px) {
+    .related-products-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  
+  /* Mobile */
+  @media (max-width: 768px) {
+    .related-products-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+  }
+  
+  /* Mobile nhỏ */
+  @media (max-width: 480px) {
+    .related-products-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Facebook-style Reviews */
+  .facebook-style {
+    transition: all 0.2s ease;
+  }
+
+  .facebook-style:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15) !important;
+  }
+
+  .star-rating:hover {
+    transform: scale(1.1);
+  }
+
+  .action-btn:hover {
+    background-color: #f0f0f0 !important;
+  }
+
+  .like-btn:hover, .reply-btn:hover {
+    background-color: #f0f0f0 !important;
+  }
+
+  .review-menu button:hover {
+    background-color: #f8f9fa !important;
+  }
+
+  /* Smooth animations */
+  .review-item {
+    animation: fadeInUp 0.3s ease-out;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Modern product card styles */
+  .product-card {
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+    padding: 28px;
+  }
+
+  .product-card.funky-border {
+    position: relative;
+    border: 2px solid transparent;
+    background-image: linear-gradient(#fff, #fff), var(--gradient);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+  }
+
+  .price-tag {
+    font-size: 38px;
+    font-weight: 800;
+    color: transparent;
+    background: var(--gradient-2);
+    -webkit-background-clip: text;
+    background-clip: text;
+    letter-spacing: -0.5px;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .stock-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--success);
+    background: rgba(22, 163, 74, 0.08);
+    border: 1px solid rgba(22, 163, 74, 0.18);
+  }
+
+  .variant-option {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: #fff;
+    transition: border-color .2s, box-shadow .2s, transform .06s ease-in-out;
+    background-image: radial-gradient(1500px circle at 0 0, rgba(99,102,241,.05), transparent 40%);
+  }
+
+  .variant-option:hover {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 6px var(--ring), 0 8px 24px rgba(99,102,241,0.12);
+  }
+
+  .variant-option.selected {
+    border-color: var(--primary);
+    background: linear-gradient(180deg, #f8fbff, #ffffff);
+    box-shadow: 0 0 0 6px var(--ring), 0 8px 28px rgba(37,99,235,0.2);
+    transform: translateY(-1px);
+  }
+
+  .variant-meta {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .btn-modern-primary {
+    flex: 1;
+    padding: 16px 24px;
+    background: var(--gradient);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform .06s ease, filter .2s ease;
+    box-shadow: 0 12px 30px rgba(99,102,241,0.25);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-modern-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+  .btn-modern-primary:active { transform: translateY(0); }
+  .btn-modern-primary:disabled { background: #9ca3af; box-shadow: none; cursor: not-allowed; }
+
+  .btn-modern-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent);
+    transform: translateX(-100%);
+    animation: sheen 2.2s infinite ease;
+  }
+
+  @keyframes sheen { to { transform: translateX(100%); } }
+
+  .btn-modern-secondary {
+    padding: 16px 20px;
+    background: rgba(17,24,39,0.85);
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s ease;
+  }
+  .btn-modern-secondary:hover { opacity: .9; }
+
+  .subtle-note {
+    padding: 12px 14px;
+    background: linear-gradient(90deg, rgba(255,248,235,1), rgba(255,248,235,.6));
+    border: 1px dashed rgba(245, 158, 11, 0.45);
+    color: #8a5a00;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+
+  /* Vibe badges */
+  .vibe-badges { display: flex; gap: 8px; margin-bottom: 10px; }
+  .vibe-badge {
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #111827;
+    background: linear-gradient(135deg,#fff,#f9fafb);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .vibe-badge.hot { border-color: #fb7185; background: linear-gradient(135deg,#fff1f2,#ffe4e6); color: #be123c; }
+  .vibe-badge.new { border-color: #22c55e; background: linear-gradient(135deg,#ecfdf5,#d1fae5); color: #065f46; }
+
+  /* Pulse for stock chip */
+  .stock-chip { position: relative; }
+  .stock-chip::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(22,163,74,0.18) 0%, transparent 70%);
+    animation: pulse 2.2s infinite ease-out;
+    z-index: -1;
+  }
+  @keyframes pulse {
+    0% { opacity: .9; transform: scale(.98); }
+    70% { opacity: 0; transform: scale(1.2); }
+    100% { opacity: 0; transform: scale(1.25); }
+  }
+
+  /* Textarea focus effects */
+  #reviewComment:focus {
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25) !important;
+  }
+
+  /* Button hover effects */
+  #submitReviewBtn:hover:not(:disabled) {
+    background: #0056b3 !important;
+    transform: translateY(-1px);
+  }
+
+  #cancelReviewBtn:hover {
+    background-color: #f8f9fa !important;
+  }
+
+  /* Enhanced Star rating animations */
+  .star-wrapper {
+    transition: all 0.3s ease;
+    border-radius: 50%;
+  }
+
+  .star-wrapper:hover {
+    transform: scale(1.2);
+    background-color: rgba(255, 193, 7, 0.2);
+    box-shadow: 0 0 15px rgba(255, 193, 7, 0.3);
+  }
+
+  .star-rating {
+    transition: all 0.3s ease;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+  }
+
+  .star-rating:hover {
+    transform: scale(1.1);
+    filter: drop-shadow(0 4px 8px rgba(255, 193, 7, 0.4));
+  }
+
+  /* Active star styling */
+  .star-rating.active {
+    color: #ffc107 !important;
+    text-shadow: 0 0 10px rgba(255, 193, 7, 0.6);
+    transform: scale(1.1);
+  }
+
+  /* Star wrapper active state */
+  .star-wrapper.active {
+    background-color: rgba(255, 193, 7, 0.2);
+    transform: scale(1.15);
+    box-shadow: 0 0 20px rgba(255, 193, 7, 0.4);
+  }
+
+  /* Rating display styling */
+  .rating-display {
+    padding: 8px 12px;
+    background: rgba(255, 193, 7, 0.1);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 193, 7, 0.3);
+  }
+
+  /* Mobile responsive */
+  @media (max-width: 768px) {
+    .review-item {
+      margin-bottom: 12px;
+      padding: 12px;
+    }
+    
+    .user-avatar {
+      width: 32px !important;
+      height: 32px !important;
+      font-size: 12px !important;
+    }
+    
+    .review-content {
+      font-size: 14px !important;
+    }
+    
+    .review-footer {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  }
+</style>
+
+<section class="container" style="margin-top: 40px; margin-bottom: 40px">
+  <div style="max-width: 1200px; margin: 0 auto">
+    
+    <!-- Breadcrumb -->
+    <nav style="margin-bottom: 30px; font-size: 14px; color: #666">
+      <a href="{% url 'home' %}" style="color: #007bff; text-decoration: none">🏠 Trang chủ</a>
+      <span style="margin: 0 8px">›</span>
+      {% if product.category %}
+      <span>{{ product.category.name }}</span>
+      <span style="margin: 0 8px">›</span>
+      {% endif %}
+      <span style="color: #333">{{ product.name }}</span>
+    </nav>
+
+    <!-- Product Detail -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 60px">
+      
+      <!-- Product Images -->
+      <div>
+        <div style="background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 20px">
+          {% if product.image_url %}
+            <div style="text-align: center; margin-bottom: 20px">
+              <img
+                src="{{ product.image_url }}"
+                alt="{{ product.name }}"
+                style="width: 100%; max-width: 400px; height: 400px; object-fit: cover; border-radius: 8px"
+              />
+            </div>
+            
+            <!-- Thumbnail Images -->
+            {% if product.image_url.count > 1 %}
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
+              {% for image in product.image_url.all %}
+              <img
+                src="{{ image.image_url }}"
+                alt="{{ product.name }}"
+                style="width: 60px; height: 60px; object-fit: cover; border-radius: 4px; cursor: pointer; border: 2px solid transparent"
+                onmouseover="this.style.borderColor='#007bff'"
+                onmouseout="this.style.borderColor='transparent'"
+                onclick="document.querySelector('img[style*=\"max-width: 400px\"]').src = this.src"
+              />
+              {% endfor %}
+            </div>
+            {% endif %}
+          {% else %}
+            <div style="text-align: center; padding: 60px; background: #f8f9fa; border-radius: 8px; color: #666">
+              <div style="font-size: 48px; margin-bottom: 16px">📦</div>
+              <p>Chưa có ảnh sản phẩm</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Product Info -->
+      <div>
+        <div class="product-card funky-border">
+          
+          <!-- Product Title -->
+          <h1 style="margin-bottom: 16px; color: #333; font-size: 28px; line-height: 1.3">
+            {{ product.name }}
+          </h1>
+          <div class="vibe-badges">
+            <span class="vibe-badge hot">🔥 Hot</span>
+            <span class="vibe-badge new">✨ Mới</span>
+          </div>
+          
+          <!-- Rating & Reviews -->
+          <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <div style="color: #ffc107; font-size: 18px">★★★★★</div>
+              <span style="color: #666; font-size: 14px">(4.8/5)</span>
+            </div>
+            <div style="color: #666; font-size: 14px">12 đánh giá</div>
+          </div>
+
+          <!-- Price -->
+          <div style="margin-bottom: 24px">
+            <div class="price-tag">
+              {{ product.price|floatformat:0 }}
+              <span style="font-size: 18px; color: var(--muted); font-weight: 700;">₫</span>
+            </div>
+            <div style="margin-top: 10px">
+              {% if product.stock > 0 %}
+              {% else %}
+                <span class="stock-chip" style="color: var(--danger); background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.18);">❌ Hết hàng</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Product Variants -->
+          {% if product.variants.all %}
+          <div style="margin-bottom: 24px">
+            <h3 style="margin-bottom: 16px; color: #333; font-size: 16px">Chọn tùy chọn sản phẩm:</h3>
+            
+            <!-- Hiển thị tất cả variants -->
+            <div style="display: grid; gap: 12px">
+              {% for variant in product.variants.all %}
+              <div 
+                class="variant-option"
+                data-variant-id="{{ variant.id }}"
+                data-size="{{ variant.size }}"
+                data-color="{{ variant.color }}"
+                data-stock="{{ variant.stock }}"
+                onclick="selectVariant({{ variant.id }}, '{{ variant.size }}', '{{ variant.color }}', {{ variant.stock }})"
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  cursor: pointer;
+                "
+                onmouseover="if (!this.classList.contains('selected')) this.style.borderColor='var(--primary)'"
+                onmouseout="if (!this.classList.contains('selected')) this.style.borderColor='var(--border)'"
+              >
+                <div>
+                  <div style="font-weight: 600; color: var(--text); margin-bottom: 2px">
+                    {% if variant.size %}Size: {{ variant.size }}{% endif %}
+                    {% if variant.size and variant.color %} • {% endif %}
+                    {% if variant.color %}Màu: {{ variant.color }}{% endif %}
+                  </div>
+                  <div class="variant-meta">
+                    {% if variant.stock > 0 %}
+                      ✅ Còn {{ variant.stock }} sản phẩm
+                    {% else %}
+                      ❌ Hết hàng
+                    {% endif %}
+                  </div>
+                </div>
+                <div style="font-size: 18px; font-weight: 800; color: var(--danger)">
+                  {{ product.price|floatformat:0 }}₫
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+
+            <!-- Selected Variant Info -->
+            <div id="selectedVariantInfo" style="
+              padding: 16px;
+              background: #e8f5e8;
+              border: 2px solid #28a745;
+              border-radius: 8px;
+              margin-top: 16px;
+              display: none;
+            ">
+              <div style="display: flex; align-items: center; gap: 12px">
+                <div style="font-size: 20px">✅</div>
+                <div>
+                  <div id="selectedVariantText" style="font-weight: 500; color: #333; margin-bottom: 4px"></div>
+                  <div id="selectedVariantStock" style="font-size: 14px; color: #666"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Warning -->
+            <div id="variantWarning" class="subtle-note">
+              ⚠️ Chọn phân loại (Size/Màu) để tiếp tục thêm vào giỏ hàng.
+            </div>
+          </div>
+          {% endif %}
+
+
+          <!-- Actions -->
+          <div style="display: flex; gap: 16px; margin-bottom: 24px">
+            <button
+              onclick="addToCart({{ product.id }})"
+              class="btn-modern-primary"
+              {% if product.stock == 0 %}disabled{% endif %}
+            >
+              🛒 Thêm vào giỏ hàng
+            </button>
+
+            <button class="btn-modern-secondary">💝 Yêu thích</button>
+          </div>
+
+          <!-- Product Details -->
+          <div style="border-top: 1px solid #e0e0e0; padding-top: 24px">
+            <h3 style="margin-bottom: 16px; color: #333; font-size: 18px">Thông tin sản phẩm</h3>
+            <div style="display: grid; gap: 12px; font-size: 14px">
+              {% if product.brand %}
+              <div style="display: flex; justify-content: space-between">
+                <span style="color: #666">Thương hiệu:</span>
+                <span style="color: #333; font-weight: 500">{{ product.brand }}</span>
+              </div>
+              {% endif %}
+              
+              {% if product.category %}
+              <div style="display: flex; justify-content: space-between">
+                <span style="color: #666">Danh mục:</span>
+                <span style="color: #333; font-weight: 500">{{ product.category.name }}</span>
+              </div>
+              {% endif %}
+              
+              <div style="display: flex; justify-content: space-between">
+                <span style="color: #666">Mã sản phẩm:</span>
+                <span style="color: #333; font-weight: 500">#{{ product.id }}</span>
+              </div>
+              
+              <div style="display: flex; justify-content: space-between">
+                <span style="color: #666">Ngày thêm:</span>
+                <span style="color: #333; font-weight: 500">{{ product.created_at|date:"d/m/Y" }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Description -->
+    {% if product.description %}
+    <div style="background: white; border-radius: 16px; box-shadow: var(--shadow-lg); padding: 30px; margin-bottom: 40px">
+      <h2 style="margin-bottom: 20px; color: #333; font-size: 24px">Mô tả sản phẩm</h2>
+      <div style="color: #666; line-height: 1.6; font-size: 16px">
+        {{ product.description|linebreaks }}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Related Products -->
+    {% if related_products %}
+    <div style="background: white; border-radius: 16px; box-shadow: var(--shadow-lg); padding: 24px">
+      <h2 style="margin-bottom: 20px; color: #333; font-size: 20px; font-weight: 600">Sản phẩm liên quan</h2>
+      <div class="related-products-grid">
+        {% for related_product in related_products %}
+        <a href="{% url 'product_detail' related_product.id %}" style="text-decoration: none; color: inherit;">
+          <div style="
+            border: 1px solid #e0e0e0; 
+            border-radius: 8px; 
+            overflow: hidden; 
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: white;
+          "
+          onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.15)'; this.style.borderColor='#007bff'"
+          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'; this.style.borderColor='#e0e0e0'">
+            
+            <!-- Product Image -->
+            <div style="height: 140px; background: #f8f9fa; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden">
+              {% if related_product.image_url %}
+              <img
+                src="{{ related_product.image_url }}"
+                alt="{{ related_product.name }}"
+                style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease"
+                onmouseover="this.style.transform='scale(1.05)'"
+                onmouseout="this.style.transform='scale(1)'"
+              />
+              {% else %}
+              <div style="color: #666; font-size: 32px">📦</div>
+              {% endif %}
+              
+              <!-- Quick View Overlay -->
+              <div style="
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.7);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                opacity: 0;
+                transition: opacity 0.3s ease;
+                color: white;
+                font-size: 14px;
+                font-weight: 500;
+              " onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0'">
+                👁️ Xem chi tiết
+              </div>
+            </div>
+            
+            <!-- Product Info -->
+            <div style="padding: 12px">
+              <h3 style="
+                margin: 0 0 6px; 
+                color: #333; 
+                font-size: 14px; 
+                line-height: 1.3;
+                font-weight: 500;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                height: 36px;
+              ">
+                {{ related_product.name }}
+              </h3>
+              
+              <!-- Price -->
+              <div style="font-size: 16px; font-weight: bold; color: #e74c3c; margin-bottom: 4px">
+                {{ related_product.price|floatformat:0 }}₫
+              </div>
+              
+              <!-- Stock Status -->
+              <div style="font-size: 12px; color: #666">
+                {% if related_product.stock > 0 %}
+                  <span style="color: #27ae60;">✅ Còn hàng</span>
+                {% else %}
+                  <span style="color: #e74c3c;">❌ Hết hàng</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+   let selectedVariantId = null;
+   let selectedVariantStock = 0;
+
+   function selectVariant(variantId, size, color, stock) {
+     selectedVariantId = variantId;
+     selectedVariantStock = stock;
+     
+     // Reset tất cả variants
+     document.querySelectorAll('.variant-option').forEach(option => {
+       option.classList.remove('selected');
+       option.style.borderColor = '#e0e0e0';
+       option.style.background = 'white';
+     });
+     
+     // Highlight variant được chọn
+     const selectedOption = document.querySelector(`[data-variant-id="${variantId}"]`);
+     selectedOption.classList.add('selected');
+     selectedOption.style.borderColor = '#007bff';
+     selectedOption.style.background = '#f0f8ff';
+     
+     // Hiển thị thông tin variant đã chọn
+     const infoDiv = document.getElementById('selectedVariantInfo');
+     const warningDiv = document.getElementById('variantWarning');
+     
+     document.getElementById('selectedVariantText').textContent = 
+       `Đã chọn: ${size ? 'Size ' + size : ''}${size && color ? ' • ' : ''}${color ? 'Màu ' + color : ''}`;
+     
+     document.getElementById('selectedVariantStock').textContent = 
+       stock > 0 ? `Còn ${stock} sản phẩm` : 'Hết hàng';
+     
+     infoDiv.style.display = 'block';
+     warningDiv.style.display = 'none';
+     
+     // Enable/disable nút thêm vào giỏ
+     const addButton = document.querySelector('button[onclick*="addToCart"]');
+     if (stock > 0) {
+       addButton.disabled = false;
+       addButton.style.background = '#007bff';
+       addButton.style.cursor = 'pointer';
+       addButton.innerHTML = '🛒 Thêm vào giỏ hàng';
+     } else {
+       addButton.disabled = true;
+       addButton.style.background = '#6c757d';
+       addButton.style.cursor = 'not-allowed';
+       addButton.innerHTML = '❌ Hết hàng';
+     }
+   }
+
+   function addToCart(productId) {
+     // Kiểm tra có variants không
+     const hasVariants = document.querySelectorAll('.variant-option').length > 0;
+     
+     if (hasVariants && !selectedVariantId) {
+       alert('Vui lòng chọn một tùy chọn sản phẩm trước khi thêm vào giỏ hàng!');
+       return;
+     }
+     
+     if (hasVariants && selectedVariantStock <= 0) {
+       alert('Sản phẩm này đã hết hàng!');
+       return;
+     }
+
+     const body = hasVariants 
+       ? `product_id=${productId}&variant_id=${selectedVariantId}&quantity=1`
+       : `product_id=${productId}&quantity=1`;
+
+     fetch('/cart/add/', {
+       method: 'POST',
+       headers: {
+         'Content-Type': 'application/x-www-form-urlencoded'
+       },
+       body: body
+     })
+     .then(response => response.json())
+     .then(data => {
+       if (data.success) {
+         // Hiển thị thông báo thành công
+         const button = document.querySelector('button[onclick*="addToCart"]');
+         const originalText = button.innerHTML;
+         button.innerHTML = '✅ Đã thêm!';
+         button.style.background = '#28a745';
+         
+         setTimeout(() => {
+           button.innerHTML = originalText;
+           button.style.background = '#007bff';
+         }, 2000);
+         
+         // Cập nhật badge giỏ hàng
+         const cartBadge = document.querySelector('.badge');
+         if (cartBadge && data.cart_total) {
+           cartBadge.textContent = data.cart_total;
+         }
+         
+         alert('Đã thêm sản phẩm vào giỏ hàng!');
+       } else {
+         alert(data.error || 'Có lỗi xảy ra');
+       }
+     })
+     .catch(error => {
+       console.error('Error:', error);
+       alert('Có lỗi xảy ra khi thêm vào giỏ hàng');
+    });
+  }
+</script>
+
+<!-- Reviews Section -->
+<section class="reviews-section" style="margin-top: 60px; padding-top: 40px; border-top: 1px solid #eee;">
+  <div class="container">
+    <h2 style="margin-bottom: 30px; color: #333; font-size: 24px; text-align: center;">
+      ĐÁNH GIÁ SẢN PHẨM
+    </h2>
+    
+    <!-- Rating Summary -->
+    <div class="rating-summary" style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 20px;">
+          <div class="overall-rating">
+            <div class="rating-number" style="font-size: 48px; font-weight: bold; color: #e74c3c; line-height: 1;">
+              <span id="avgRating">{{ rating_stats.avg_rating }}</span>
+            </div>
+            <div class="rating-stars" style="margin: 10px 0;">
+              <div id="overallStars" style="color: #e74c3c; font-size: 20px;">
+                {% for i in "12345" %}
+                  {% if i|add:0 <= rating_stats.avg_rating %}
+                    ★
+                  {% else %}
+                    ☆
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+            <div class="rating-count" style="color: #666; font-size: 14px;">
+              Dựa trên <span id="totalReviews">{{ rating_stats.total_reviews }}</span> đánh giá
+            </div>
+          </div>
+        </div>
+        
+        <!-- Filter Buttons -->
+        <div class="rating-filters" style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button class="filter-btn active" data-filter="all" style="padding: 8px 16px; border: 1px solid #e74c3c; background: #e74c3c; color: white; border-radius: 4px; cursor: pointer; font-size: 14px;">
+            Tất Cả
+          </button>
+          <button class="filter-btn" data-filter="5" style="padding: 8px 16px; border: 1px solid #ddd; background: white; color: #333; border-radius: 4px; cursor: pointer; font-size: 14px;">
+            5 Sao (<span id="filter5Count">{{ rating_stats.rating_distribution.5 }}</span>)
+          </button>
+          <button class="filter-btn" data-filter="4" style="padding: 8px 16px; border: 1px solid #ddd; background: white; color: #333; border-radius: 4px; cursor: pointer; font-size: 14px;">
+            4 Sao (<span id="filter4Count">{{ rating_stats.rating_distribution.4 }}</span>)
+          </button>
+          <button class="filter-btn" data-filter="3" style="padding: 8px 16px; border: 1px solid #ddd; background: white; color: #333; border-radius: 4px; cursor: pointer; font-size: 14px;">
+            3 Sao (<span id="filter3Count">{{ rating_stats.rating_distribution.3 }}</span>)
+          </button>
+          <button class="filter-btn" data-filter="2" style="padding: 8px 16px; border: 1px solid #ddd; background: white; color: #333; border-radius: 4px; cursor: pointer; font-size: 14px;">
+            2 Sao (<span id="filter2Count">{{ rating_stats.rating_distribution.2 }}</span>)
+          </button>
+          <button class="filter-btn" data-filter="1" style="padding: 8px 16px; border: 1px solid #ddd; background: white; color: #333; border-radius: 4px; cursor: pointer; font-size: 14px;">
+            1 Sao (<span id="filter1Count">{{ rating_stats.rating_distribution.1 }}</span>)
+          </button>
+          <button class="filter-btn" data-filter="with-comment" style="padding: 8px 16px; border: 1px solid #ddd; background: white; color: #333; border-radius: 4px; cursor: pointer; font-size: 14px;">
+            Có Bình Luận (<span id="filterCommentCount">{{ rating_stats.with_comment }}</span>)
+          </button>
+          <button class="filter-btn" data-filter="with-media" style="padding: 8px 16px; border: 1px solid #ddd; background: white; color: #333; border-radius: 4px; cursor: pointer; font-size: 14px;">
+            Có Hình Ảnh / Video (<span id="filterMediaCount">{{ rating_stats.with_media }}</span>)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Review Form - Facebook Style -->
+    {% if user %}
+    <div class="add-review-form facebook-style" style="background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+      <div class="review-form-header" style="display: flex; align-items: center; margin-bottom: 12px;">
+        <div class="user-avatar" style="width: 40px; height: 40px; background: #007bff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-right: 12px;">
+          {{ user.username|first|upper }}
+        </div>
+        <div class="form-title" style="color: #333; font-weight: 600;">
+          Viết đánh giá của bạn
+        </div>
+      </div>
+      
+      <form id="reviewForm">
+        <div class="rating-section" style="margin-bottom: 12px;">
+          <div class="star-rating-container" style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+            <div class="stars" style="display: flex; gap: 4px;">
+              <span onclick="setRating(1)" onmouseover="previewRating(1)" onmouseout="resetRating()" style="cursor: pointer; font-size: 28px; color: #ddd; transition: all 0.3s ease;">★</span>
+              <span onclick="setRating(2)" onmouseover="previewRating(2)" onmouseout="resetRating()" style="cursor: pointer; font-size: 28px; color: #ddd; transition: all 0.3s ease;">★</span>
+              <span onclick="setRating(3)" onmouseover="previewRating(3)" onmouseout="resetRating()" style="cursor: pointer; font-size: 28px; color: #ddd; transition: all 0.3s ease;">★</span>
+              <span onclick="setRating(4)" onmouseover="previewRating(4)" onmouseout="resetRating()" style="cursor: pointer; font-size: 28px; color: #ddd; transition: all 0.3s ease;">★</span>
+              <span onclick="setRating(5)" onmouseover="previewRating(5)" onmouseout="resetRating()" style="cursor: pointer; font-size: 28px; color: #ddd; transition: all 0.3s ease;">★</span>
+            </div>
+            <div class="rating-display" style="display: flex; align-items: center; gap: 8px;">
+              <span id="ratingNumber" style="font-size: 24px; font-weight: bold; color: #ffc107; min-width: 30px;">0</span>
+              <span style="color: #666; font-size: 16px;">/ 5</span>
+              <span id="ratingText" style="color: #666; font-size: 14px; font-weight: 500;">Chọn số sao</span>
+            </div>
+          </div>
+          <input type="hidden" id="ratingValue" name="rating" value="">
+        </div>
+        
+        <div class="comment-section">
+          <textarea id="reviewComment" name="comment" rows="3" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 20px; font-size: 14px; resize: none; outline: none; transition: border-color 0.2s;" placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm này..."></textarea>
+        </div>
+        
+        <div class="form-actions" style="display: flex; justify-content: flex-end; margin-top: 12px;">
+          <button type="button" id="cancelReviewBtn" style="background: none; border: none; color: #666; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin-right: 8px; display: none;">
+            Hủy
+          </button>
+          <button type="submit" id="submitReviewBtn" style="background: #007bff; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; opacity: 0.5; transition: all 0.2s;" disabled>
+            Đăng
+          </button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="login-prompt facebook-style" style="background: #f8f9fa; border-radius: 8px; padding: 16px; margin-bottom: 20px; text-align: center; border: 1px solid #e9ecef;">
+      <div style="display: flex; align-items: center; justify-content: center;">
+        <i class="fas fa-sign-in-alt" style="margin-right: 8px; color: #666;"></i>
+        <span style="color: #666; margin-right: 8px;">Đăng nhập để viết đánh giá</span>
+        <a href="{% url 'login' %}" style="color: #007bff; text-decoration: none; font-weight: 600;">Đăng nhập</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Reviews List -->
+    <div class="reviews-list">
+      <div id="reviewsContainer">
+        <!-- Reviews will be loaded here -->
+        <div class="text-center" style="padding: 40px; color: #666;">
+          <i class="fas fa-spinner fa-spin fa-2x" style="margin-bottom: 10px;"></i>
+          <br>
+          Đang tải đánh giá...
+        </div>
+      </div>
+      
+      <!-- Load More Button -->
+      <div id="loadMoreContainer" style="text-align: center; margin-top: 20px; display: none;">
+        <button id="loadMoreBtn" style="background: #f8f9fa; border: 1px solid #dee2e6; color: #495057; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 500;">
+          <i class="fas fa-chevron-down" style="margin-right: 8px;"></i>
+          Xem thêm đánh giá
+        </button>
+      </div>
+      
+      <!-- Pagination -->
+      <div id="paginationContainer" style="margin-top: 20px; text-align: center;">
+        <!-- Pagination will be loaded here -->
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- Load reviews JavaScript -->
+<script src="{% static 'js/reviews.js' %}"></script>
+<script>
+  // Simple star rating system
+  let selectedRating = 0;
+  
+  function setRating(rating) {
+    selectedRating = rating;
+    document.getElementById('ratingValue').value = rating;
+    updateStars(rating);
+    updateRatingDisplay(rating);
+    updateSubmitButton();
+    
+    // Sync with ReviewManager if it exists
+    if (window.reviewManager) {
+      window.reviewManager.currentRating = rating;
+    }
+  }
+  
+  function previewRating(rating) {
+    updateStars(rating);
+  }
+  
+  function resetRating() {
+    updateStars(selectedRating);
+  }
+  
+  function updateStars(rating) {
+    const stars = document.querySelectorAll('.stars span');
+    stars.forEach((star, index) => {
+      if (index < rating) {
+        star.style.color = '#ffc107';
+      } else {
+        star.style.color = '#ddd';
+      }
+    });
+  }
+  
+  function updateRatingDisplay(rating) {
+    const ratingTexts = ['', 'Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Rất tốt'];
+    document.getElementById('ratingNumber').textContent = rating;
+    document.getElementById('ratingText').textContent = ratingTexts[rating];
+  }
+  
+  function updateSubmitButton() {
+    const submitBtn = document.getElementById('submitReviewBtn');
+    const textarea = document.getElementById('reviewComment');
+    
+    if (submitBtn) {
+      const hasRating = selectedRating > 0;
+      const hasComment = textarea ? textarea.value.trim().length > 0 : false;
+      
+      if (hasRating || hasComment) {
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'pointer';
+      } else {
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.5';
+        submitBtn.style.cursor = 'not-allowed';
+      }
+    }
+  }
+  
+  // Textarea input event
+  document.addEventListener('DOMContentLoaded', function() {
+    const textarea = document.getElementById('reviewComment');
+    if (textarea) {
+      textarea.addEventListener('input', updateSubmitButton);
+    }
+    
+    // Add debug for form submission
+    const reviewForm = document.getElementById('reviewForm');
+    if (reviewForm) {
+      reviewForm.addEventListener('submit', function(e) {
+        const ratingValue = document.getElementById('ratingValue').value;
+        console.log('Form submitted with rating:', ratingValue);
+        console.log('Selected rating variable:', selectedRating);
+      });
+    }
+    
+    // Initialize ReviewManager
+    try {
+      window.reviewManager = new ReviewManager({{ product.id }}, {{ user.id|default:"null" }});
+      console.log('ReviewManager initialized successfully');
+    } catch (error) {
+      console.error('Error initializing ReviewManager:', error);
+    }
+  });
+</script>
+
+{% endblock content %}

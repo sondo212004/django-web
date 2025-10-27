@@ -1,0 +1,719 @@
+{% extends 'admin/base_admin.html' %}
+{% load static %}
+{% csrf_token %}
+
+{% block title %}Quản lý sản phẩm - Admin Panel - ShopWear{% endblock %}
+{% block page_title %}Quản lý sản phẩm{% endblock %}
+{% block page_subtitle %}Quản lý toàn bộ sản phẩm, biến thể và tồn kho{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'add_product' %}" class="btn btn-primary">
+  <span>➕</span>
+  <span>Thêm sản phẩm</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Statistics List -->
+<div class="stats-list">
+  <div class="stat-list-item">
+    <div class="stat-icon">📦</div>
+    <div class="stat-content">
+      <div class="stat-number">{{ products.count }}</div>
+      <div class="stat-label">Tổng sản phẩm</div>
+    </div>
+    <div class="stat-status active">Đang hoạt động</div>
+        </div>
+
+  <div class="stat-list-item">
+    <div class="stat-icon">✅</div>
+    <div class="stat-content">
+      <div class="stat-number">{{ in_stock_count }}</div>
+      <div class="stat-label">Còn hàng</div>
+    </div>
+    <div class="stat-status success">Có sẵn</div>
+          </div>
+  
+  <div class="stat-list-item">
+    <div class="stat-icon">🎨</div>
+    <div class="stat-content">
+      <div class="stat-number">{{ total_variants_count }}</div>
+      <div class="stat-label">Biến thể</div>
+        </div>
+    <div class="stat-status info">Size & màu</div>
+      </div>
+    </div>
+
+<!-- Products Table -->
+<div class="content-card">
+  <div class="card-header">
+    <h3 class="card-title">Danh sách sản phẩm</h3>
+    <div class="card-actions">
+      <input type="text" placeholder="Tìm kiếm sản phẩm..." class="search-input" id="searchInput">
+      <select class="filter-select" id="categoryFilter">
+        <option value="">Tất cả danh mục</option>
+        <option value="in_stock">Còn hàng</option>
+        <option value="out_of_stock">Hết hàng</option>
+      </select>
+        </div>
+      </div>
+
+  <div class="table-container">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Sản phẩm</th>
+          <th>Danh mục</th>
+          <th>Giá</th>
+          <th>Tồn kho</th>
+          <th>Trạng thái</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in products %}
+        <tr>
+          <td>
+            <div class="product-info">
+              <div class="product-image">
+                {% if product.image_url %}
+                <img src="{{ product.image_url }}" alt="{{ product.name }}" />
+                {% else %}
+                <div class="no-image">📦</div>
+                {% endif %}
+        </div>
+              <div class="product-details">
+                <div class="product-name">{{ product.name }}</div>
+                <div class="product-id">ID: #{{ product.id }}</div>
+                {% if product.brand %}
+                <div class="product-brand">{{ product.brand }}</div>
+                {% endif %}
+        </div>
+      </div>
+          </td>
+          <td>
+            {% if product.category %}
+            <span class="badge badge-info">{{ product.category.name }}</span>
+            {% else %}
+            <span class="text-muted">Chưa phân loại</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="price">{{ product.price|floatformat:0 }}₫</div>
+          </td>
+          <td>
+            <div class="stock {% if product.stock > 0 %}in-stock{% else %}out-of-stock{% endif %}">
+              {{ product.stock }}
+        </div>
+          </td>
+          <td>
+            {% if product.stock > 0 %}
+            <span class="badge badge-success">Còn hàng</span>
+            {% else %}
+            <span class="badge badge-danger">Hết hàng</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="action-buttons">
+              <a href="{% url 'product_detail' product.id %}" class="btn btn-secondary btn-sm">
+                <span>👁️</span>
+                <span>Xem</span>
+              </a>
+              <a href="{% url 'edit_product' product.id %}" class="btn btn-secondary btn-sm">
+                <span>✏️</span>
+                <span>Sửa</span>
+              </a>
+              <button onclick="deleteProduct({{ product.id }}, '{{ product.name|escapejs }}')" class="btn btn-danger btn-sm">
+                <span>🗑️</span>
+                <span>Xóa</span>
+              </button>
+          </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="empty-state">
+            <div class="empty-content">
+              <div class="empty-icon">📦</div>
+              <div class="empty-title">Chưa có sản phẩm nào</div>
+              <div class="empty-description">Hãy bắt đầu bằng cách thêm sản phẩm đầu tiên</div>
+              <a href="{% url 'add_product' %}" class="btn btn-primary">
+                <span>➕</span>
+                <span>Thêm sản phẩm đầu tiên</span>
+              </a>
+          </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+        </div>
+      </div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .stats-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 32px;
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e2e8f0;
+  }
+
+  .stat-list-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    transition: all 0.3s ease;
+          position: relative;
+          overflow: hidden;
+  }
+
+  .stat-list-item:hover {
+    background: linear-gradient(135deg, #f1f5f9 0%, #f8fafc 100%);
+    transform: translateX(4px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border-color: #667eea;
+  }
+
+  .stat-list-item::before {
+    content: '';
+            position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .stat-list-item:hover::before {
+    opacity: 1;
+  }
+
+  .stat-list-item:nth-child(2)::before {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  }
+
+  .stat-list-item:nth-child(3)::before {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  }
+
+  .stat-icon {
+    font-size: 32px;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    color: white;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  }
+
+  .stat-list-item:nth-child(2) .stat-icon {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  }
+
+  .stat-list-item:nth-child(3) .stat-icon {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  }
+
+  .stat-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stat-number {
+    font-size: 28px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 4px;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 14px;
+    color: #64748b;
+              font-weight: 500;
+  }
+
+  .stat-status {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .stat-status.active {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    color: #92400e;
+    border: 1px solid #f59e0b;
+  }
+
+  .stat-status.success {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    color: #065f46;
+    border: 1px solid #10b981;
+  }
+
+  .stat-status.info {
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    color: #1e40af;
+    border: 1px solid #3b82f6;
+  }
+
+  .content-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 32px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+  }
+
+  .content-card:hover {
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+  }
+
+  .card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+          padding-bottom: 20px;
+          border-bottom: 2px solid #f1f3f4;
+  }
+
+  .card-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .search-input {
+              padding: 12px 16px;
+              border: 2px solid #e1e5e9;
+              border-radius: 12px;
+              font-size: 14px;
+              min-width: 250px;
+    background: white;
+              transition: all 0.3s ease;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    transform: translateY(-1px);
+  }
+
+  .filter-select {
+              padding: 12px 16px;
+              border: 2px solid #e1e5e9;
+              border-radius: 12px;
+              font-size: 14px;
+              background: white;
+              cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .filter-select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+  }
+
+  .table-container {
+    overflow-x: auto;
+            border-radius: 16px;
+    border: 2px solid #e1e5e9;
+    background: white;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+  }
+
+  .table th {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 20px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: white;
+    border: none;
+    font-size: 14px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  .table th:first-child {
+    border-top-left-radius: 14px;
+  }
+
+  .table th:last-child {
+    border-top-right-radius: 14px;
+  }
+
+  .table td {
+    padding: 20px 16px;
+    border-bottom: 1px solid #f1f3f4;
+    vertical-align: middle;
+    transition: all 0.2s ease;
+  }
+
+  .table tbody tr:hover {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f3f4 100%);
+    transform: scale(1.01);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  }
+
+  .table tbody tr:hover td {
+    border-color: #e1e5e9;
+  }
+
+  .product-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .product-image {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+  }
+
+  .product-image:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  }
+
+  .product-image img {
+    width: 100%;
+    height: 100%;
+                  object-fit: cover;
+  }
+
+  .no-image {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+    font-size: 24px;
+    color: white;
+  }
+
+  .product-details {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .product-name {
+                  font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .product-id {
+                    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 2px;
+  }
+
+  .product-brand {
+                    font-size: 12px;
+    color: #64748b;
+  }
+
+  .price {
+    font-weight: 700;
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-size: 18px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .stock {
+    font-weight: 700;
+    font-size: 18px;
+                  padding: 8px 12px;
+                  border-radius: 8px;
+                  text-align: center;
+                  min-width: 60px;
+  }
+
+  .stock.in-stock {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    color: #065f46;
+    border: 2px solid #10b981;
+  }
+
+  .stock.out-of-stock {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #991b1b;
+    border: 2px solid #ef4444;
+  }
+
+  .text-muted {
+    color: #9ca3af;
+    font-style: italic;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-sm {
+                  padding: 8px 12px;
+    font-size: 12px;
+                  border-radius: 8px;
+                transition: all 0.3s ease;
+                font-weight: 600;
+  }
+
+  .btn-sm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  .empty-state {
+            text-align: center;
+    padding: 80px 20px;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border-radius: 16px;
+    border: 2px dashed #cbd5e1;
+  }
+
+  .empty-content {
+              max-width: 400px;
+    margin: 0 auto;
+  }
+
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.6;
+  }
+
+  .empty-title {
+    font-size: 18px;
+              font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+  }
+
+  .empty-description {
+    color: #6b7280;
+          margin-bottom: 24px;
+  }
+
+  @media (max-width: 768px) {
+    .stats-overview {
+      grid-template-columns: 1fr;
+    }
+
+    .card-header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .card-actions {
+      flex-direction: column;
+    }
+
+    .search-input {
+      min-width: auto;
+    }
+
+    .action-buttons {
+      flex-direction: column;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function deleteProduct(productId, productName) {
+    if (confirm(`Bạn có chắc muốn xóa sản phẩm "${productName}"?\n\nLưu ý: Tất cả variants và dữ liệu liên quan sẽ bị xóa vĩnh viễn!`)) {
+      const deleteButton = event.target;
+      const originalText = deleteButton.innerHTML;
+      deleteButton.innerHTML = "⏳ Đang xóa...";
+      deleteButton.disabled = true;
+
+      fetch('{% url "delete_product" %}', {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+        },
+        body: `product_id=${productId}`,
+      })
+      .then(response => response.json())
+      .then(data => {
+          if (data.success) {
+            showNotification(data.message, "success");
+          const row = deleteButton.closest('tr');
+          row.style.transition = "all 0.5s ease";
+          row.style.opacity = "0";
+          row.style.transform = "translateX(-100%)";
+              setTimeout(() => {
+            row.remove();
+                setTimeout(() => {
+                  window.location.reload();
+                }, 500);
+              }, 500);
+          } else {
+          showNotification(data.error || "Có lỗi xảy ra khi xóa sản phẩm", "error");
+            deleteButton.innerHTML = originalText;
+            deleteButton.disabled = false;
+          }
+        })
+      .catch(error => {
+          console.error("Error:", error);
+          showNotification("Có lỗi xảy ra khi xóa sản phẩm", "error");
+          deleteButton.innerHTML = originalText;
+          deleteButton.disabled = false;
+        });
+    }
+  }
+
+  function showNotification(message, type = "info") {
+    const notification = document.createElement("div");
+    notification.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+      z-index: 10000;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transform: translateX(400px);
+      transition: all 0.3s ease;
+      max-width: 400px;
+    `;
+
+    if (type === "success") {
+      notification.style.background = "#10b981";
+    } else if (type === "error") {
+      notification.style.background = "#ef4444";
+    } else {
+      notification.style.background = "#3b82f6";
+    }
+
+    notification.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span>${type === "success" ? "✅" : type === "error" ? "❌" : "ℹ️"}</span>
+        <span>${message}</span>
+      </div>
+    `;
+
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+      notification.style.transform = "translateX(0)";
+    }, 100);
+
+    setTimeout(() => {
+      notification.style.transform = "translateX(400px)";
+      setTimeout(() => {
+        if (notification.parentNode) {
+          notification.parentNode.removeChild(notification);
+        }
+      }, 300);
+    }, 5000);
+  }
+
+  // Search functionality
+  document.getElementById('searchInput').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+      const productName = row.querySelector('.product-name').textContent.toLowerCase();
+      if (productName.includes(searchTerm)) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  });
+
+  // Filter functionality
+  document.getElementById('categoryFilter').addEventListener('change', function(e) {
+    const filterValue = e.target.value;
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+      if (filterValue === '') {
+        row.style.display = '';
+      } else if (filterValue === 'in_stock') {
+        const stockElement = row.querySelector('.stock');
+        if (stockElement.classList.contains('in-stock')) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      } else if (filterValue === 'out_of_stock') {
+        const stockElement = row.querySelector('.stock');
+        if (stockElement.classList.contains('out-of-stock')) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}
+

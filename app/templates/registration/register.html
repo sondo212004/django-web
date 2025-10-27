@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Đăng ký - Clothing Store</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="auth-card">
+        <div class="logo-area">
+          <a href="{% url 'home' %}" class="logo"
+            >Clothing<span> Store</span></a
+          >
+        </div>
+
+        <h1 class="title">Tạo tài khoản mới</h1>
+        <p class="subtitle">
+          Nhanh chóng và dễ dàng — nhập thông tin dưới đây.
+        </p>
+
+        {% if messages %}
+        <ul class="messages">
+          {% for message in messages %}
+          <li class="msg {{ message.tags }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+
+        <form method="post" class="auth-form" novalidate>
+          {% csrf_token %}
+          <div class="form-row">
+            <label for="username">Tên đăng nhập</label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              required
+              maxlength="150"
+              placeholder="vd: john_doe"
+            />
+          </div>
+
+          <div class="form-row">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              placeholder="vd: bạn@ví_dụ.com"
+            />
+          </div>
+
+          <div class="form-row two-cols">
+            <div>
+              <label for="password">Mật khẩu</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                minlength="6"
+                placeholder="Mật khẩu"
+              />
+            </div>
+            <div>
+              <label for="password2">Xác nhận mật khẩu</label>
+              <input
+                id="password2"
+                name="password2"
+                type="password"
+                required
+                minlength="6"
+                placeholder="Nhập lại mật khẩu"
+              />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Đăng ký</button>
+            <a href="{% url 'login' %}" class="text-link"
+              >Đã có tài khoản? Đăng nhập</a
+            >
+          </div>
+          <p>
+            <a
+              href="{% url 'home' %}"
+              style="color: #6c63ff; margin-left: 150px"
+              >Trở về trang chủ</a
+            >
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <p>© {{ now.year }} Clothing Store — Made with ❤️</p>
+    </footer>
+  </body>
+</html>

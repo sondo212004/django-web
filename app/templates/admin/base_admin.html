@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Admin Panel - ShopWear{% endblock %}</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        background-color: #f8fafc;
+        color: #334155;
+        line-height: 1.6;
+      }
+
+      /* Layout */
+      .admin-layout {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 260px;
+        background: #ffffff;
+        border-right: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        height: 100vh;
+        overflow-y: auto;
+        z-index: 1000;
+      }
+
+      .sidebar-header {
+        padding: 24px 20px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #ffffff;
+      }
+
+      .admin-logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .admin-logo-icon {
+        width: 40px;
+        height: 40px;
+        background: #3b82f6;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 18px;
+      }
+
+      .admin-logo-text {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1e293b;
+      }
+
+      .admin-user {
+        font-size: 14px;
+        color: #64748b;
+        margin-left: 52px;
+      }
+
+      .sidebar-nav {
+        flex: 1;
+        padding: 16px 0;
+      }
+
+      .nav-item {
+        display: block;
+        padding: 12px 20px;
+        color: #64748b;
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        border-left: 3px solid transparent;
+      }
+
+      .nav-item:hover {
+        background-color: #f1f5f9;
+        color: #3b82f6;
+        border-left-color: #3b82f6;
+      }
+
+      .nav-item.active {
+        background-color: #eff6ff;
+        color: #3b82f6;
+        border-left-color: #3b82f6;
+        font-weight: 600;
+      }
+
+      .nav-item-icon {
+        width: 20px;
+        height: 20px;
+        margin-right: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .nav-item-text {
+        flex: 1;
+      }
+
+      .sidebar-footer {
+        padding: 20px;
+        border-top: 1px solid #e2e8f0;
+      }
+
+      .logout-btn {
+        width: 100%;
+        padding: 12px 16px;
+        background: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .logout-btn:hover {
+        background: #dc2626;
+        transform: translateY(-1px);
+      }
+
+      /* Main Content */
+      .main-content {
+        flex: 1;
+        margin-left: 260px;
+        min-height: 100vh;
+      }
+
+      .content-header {
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 24px 32px;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+
+      .page-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 4px;
+      }
+
+      .page-subtitle {
+        font-size: 14px;
+        color: #64748b;
+      }
+
+      .content-body {
+        padding: 32px;
+      }
+
+      .content-card {
+        background: #ffffff;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .btn-primary {
+        background: #3b82f6;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #2563eb;
+        transform: translateY(-1px);
+      }
+
+      .btn-secondary {
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+      }
+
+      .btn-secondary:hover {
+        background: #e2e8f0;
+        transform: translateY(-1px);
+      }
+
+      .btn-danger {
+        background: #ef4444;
+        color: white;
+      }
+
+      .btn-danger:hover {
+        background: #dc2626;
+        transform: translateY(-1px);
+      }
+
+      .btn-success {
+        background: #10b981;
+        color: white;
+      }
+
+      .btn-success:hover {
+        background: #059669;
+        transform: translateY(-1px);
+      }
+
+      /* Tables */
+      .table-container {
+        background: #ffffff;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+      }
+
+      .table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .table th {
+        background: #f8fafc;
+        padding: 16px;
+        text-align: left;
+        font-weight: 600;
+        font-size: 14px;
+        color: #374151;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .table td {
+        padding: 16px;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 14px;
+        color: #64748b;
+      }
+
+      .table tr:hover {
+        background: #f8fafc;
+      }
+
+      /* Forms */
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      .form-label {
+        display: block;
+        font-weight: 600;
+        font-size: 14px;
+        color: #374151;
+        margin-bottom: 6px;
+      }
+
+      .form-input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.2s ease;
+      }
+
+      .form-input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      }
+
+      .form-textarea {
+        min-height: 100px;
+        resize: vertical;
+      }
+
+      .form-select {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+        background-position: right 12px center;
+        background-repeat: no-repeat;
+        background-size: 16px;
+        padding-right: 40px;
+      }
+
+      /* Status badges */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .badge-success {
+        background: #dcfce7;
+        color: #166534;
+      }
+
+      .badge-danger {
+        background: #fef2f2;
+        color: #991b1b;
+      }
+
+      .badge-warning {
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .badge-info {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .sidebar {
+          transform: translateX(-100%);
+          transition: transform 0.3s ease;
+        }
+
+        .sidebar.open {
+          transform: translateX(0);
+        }
+
+        .main-content {
+          margin-left: 0;
+        }
+
+        .content-header {
+          padding: 16px 20px;
+        }
+
+        .content-body {
+          padding: 20px;
+        }
+
+        .mobile-menu-btn {
+          display: block;
+          background: none;
+          border: none;
+          font-size: 20px;
+          cursor: pointer;
+          padding: 8px;
+          margin-right: 12px;
+        }
+      }
+
+      .mobile-menu-btn {
+        display: none;
+      }
+
+      /* Custom styles for specific pages */
+      {% block extra_css %}{% endblock %}
+    </style>
+  </head>
+  <body>
+    <div class="admin-layout">
+      <!-- Sidebar -->
+      <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="admin-logo">
+            <div class="admin-logo-icon">A</div>
+            <div class="admin-logo-text">Admin Panel</div>
+          </div>
+          <div class="admin-user">{{ user.username }}</div>
+        </div>
+
+        <div class="sidebar-nav">
+          <a href="{% url 'admin_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+            <span class="nav-item-icon">📊</span>
+            <span class="nav-item-text">Dashboard</span>
+          </a>
+          <a href="{% url 'admin_products' %}" class="nav-item {% if 'admin_products' in request.resolver_match.url_name or 'add_product' in request.resolver_match.url_name or 'edit_product' in request.resolver_match.url_name %}active{% endif %}">
+            <span class="nav-item-icon">📦</span>
+            <span class="nav-item-text">Sản phẩm</span>
+          </a>
+          <a href="{% url 'admin_orders' %}" class="nav-item {% if 'admin_orders' in request.resolver_match.url_name %}active{% endif %}">
+            <span class="nav-item-icon">🛒</span>
+            <span class="nav-item-text">Đơn hàng</span>
+          </a>
+          <a href="{% url 'admin_customers' %}" class="nav-item {% if 'admin_customers' in request.resolver_match.url_name %}active{% endif %}">
+            <span class="nav-item-icon">👥</span>
+            <span class="nav-item-text">Khách hàng</span>
+          </a>
+          <a href="{% url 'admin_reviews' %}" class="nav-item {% if 'admin_reviews' in request.resolver_match.url_name %}active{% endif %}">
+            <span class="nav-item-icon">⭐</span>
+            <span class="nav-item-text">Đánh giá</span>
+          </a>
+          <a href="#" class="nav-item">
+            <span class="nav-item-icon">📈</span>
+            <span class="nav-item-text">Báo cáo</span>
+          </a>
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="logout-btn" onclick="window.location.href='{% url 'logout' %}'">
+            <span>🚪</span>
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <div class="content-header">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div>
+            <h1 class="page-title">{% block page_title %}Admin Panel{% endblock %}</h1>
+            <p class="page-subtitle">{% block page_subtitle %}Quản lý hệ thống{% endblock %}</p>
+          </div>
+          {% block page_actions %}{% endblock %}
+        </div>
+
+        <div class="content-body">
+          {% block content %}{% endblock %}
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.toggle('open');
+      }
+
+      // Close sidebar when clicking outside on mobile
+      document.addEventListener('click', function(event) {
+        const sidebar = document.getElementById('sidebar');
+        const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
+        
+        if (window.innerWidth <= 768 && 
+            !sidebar.contains(event.target) && 
+            !mobileMenuBtn.contains(event.target)) {
+          sidebar.classList.remove('open');
+        }
+      });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

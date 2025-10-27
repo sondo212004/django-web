@@ -1,0 +1,411 @@
+{% extends "admin/base_admin.html" %}
+{% load static %}
+
+{% block title %}Quản lý đánh giá{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-star"></i> Quản lý đánh giá sản phẩm
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <!-- Thống kê tổng quan -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="info-box">
+                                <span class="info-box-icon bg-info">
+                                    <i class="fas fa-star"></i>
+                                </span>
+                                <div class="info-box-content">
+                                    <span class="info-box-text">Tổng đánh giá</span>
+                                    <span class="info-box-number">{{ total_reviews }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-box">
+                                <span class="info-box-icon bg-success">
+                                    <i class="fas fa-star-half-alt"></i>
+                                </span>
+                                <div class="info-box-content">
+                                    <span class="info-box-text">Điểm trung bình</span>
+                                    <span class="info-box-number">{{ avg_rating }}/5</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-box">
+                                <span class="info-box-icon bg-warning">
+                                    <i class="fas fa-star"></i>
+                                </span>
+                                <div class="info-box-content">
+                                    <span class="info-box-text">5 sao</span>
+                                    <span class="info-box-number">{{ rating_stats.rating_5 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-box">
+                                <span class="info-box-icon bg-danger">
+                                    <i class="fas fa-star"></i>
+                                </span>
+                                <div class="info-box-content">
+                                    <span class="info-box-text">1 sao</span>
+                                    <span class="info-box-number">{{ rating_stats.rating_1 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng danh sách reviews -->
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Khách hàng</th>
+                                    <th>Sản phẩm</th>
+                                    <th>Đánh giá</th>
+                                    <th>Bình luận</th>
+                                    <th>Ngày tạo</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for review in reviews %}
+                                <tr>
+                                    <td>{{ review.id }}</td>
+                                    <td>
+                                        <div class="user-info">
+                                            <strong>{{ review.user.full_name|default:review.user.username }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ review.user.email }}</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="product-info">
+                                            <strong>{{ review.product.name }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ review.product.category.name|default:"Không có danh mục" }}</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="rating-display">
+                                            {% for i in "12345" %}
+                                                {% if forloop.counter <= review.rating %}
+                                                    <i class="fas fa-star text-warning"></i>
+                                                {% else %}
+                                                    <i class="far fa-star text-muted"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                            <span class="ml-2">{{ review.rating }}/5</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="comment-preview">
+                                            {% if review.comment %}
+                                                {% if review.comment|length > 100 %}
+                                                    {{ review.comment|truncatechars:100 }}
+                                                    <button type="button" class="btn btn-sm btn-link" data-toggle="modal" data-target="#commentModal{{ review.id }}">
+                                                        Xem thêm
+                                                    </button>
+                                                {% else %}
+                                                    {{ review.comment }}
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="text-muted">Không có bình luận</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="date-info">
+                                            {{ review.created_at|date:"d/m/Y H:i" }}
+                                            {% if review.updated_at != review.created_at %}
+                                                <br>
+                                                <small class="text-muted">Sửa: {{ review.updated_at|date:"d/m/Y H:i" }}</small>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-danger" 
+                                                    onclick="deleteReview({{ review.id }}, '{{ review.user.username }}', '{{ review.product.name }}')">
+                                                <i class="fas fa-trash"></i> Xóa
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">
+                                        <i class="fas fa-star fa-2x mb-2"></i>
+                                        <br>
+                                        Chưa có đánh giá nào
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal hiển thị bình luận đầy đủ -->
+{% for review in reviews %}
+{% if review.comment and review.comment|length > 100 %}
+<div class="modal fade" id="commentModal{{ review.id }}" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Bình luận đánh giá #{{ review.id }}</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="review-info mb-3">
+                    <strong>Khách hàng:</strong> {{ review.user.full_name|default:review.user.username }}<br>
+                    <strong>Sản phẩm:</strong> {{ review.product.name }}<br>
+                    <strong>Đánh giá:</strong> 
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= review.rating %}
+                            <i class="fas fa-star text-warning"></i>
+                        {% else %}
+                            <i class="far fa-star text-muted"></i>
+                        {% endif %}
+                    {% endfor %}
+                    {{ review.rating }}/5
+                </div>
+                <div class="comment-full">
+                    <strong>Bình luận:</strong>
+                    <p class="mt-2">{{ review.comment }}</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-danger" 
+                        onclick="deleteReview({{ review.id }}, '{{ review.user.username }}', '{{ review.product.name }}')">
+                    <i class="fas fa-trash"></i> Xóa đánh giá
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- Modal xác nhận xóa -->
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Xác nhận xóa đánh giá</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>Bạn có chắc chắn muốn xóa đánh giá này không?</p>
+                <div class="review-preview" id="reviewPreview">
+                    <!-- Thông tin review sẽ được điền bằng JavaScript -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fas fa-trash"></i> Xóa
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let reviewToDelete = null;
+
+function deleteReview(reviewId, username, productName) {
+    reviewToDelete = reviewId;
+    
+    // Hiển thị thông tin review trong modal
+    document.getElementById('reviewPreview').innerHTML = `
+        <div class="alert alert-warning">
+            <strong>Khách hàng:</strong> ${username}<br>
+            <strong>Sản phẩm:</strong> ${productName}
+        </div>
+    `;
+    
+    // Hiển thị modal
+    $('#deleteModal').modal('show');
+}
+
+// Xử lý xác nhận xóa
+document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+    if (reviewToDelete) {
+        // Gửi request xóa review
+        fetch('/api/admin/delete-review/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: `review_id=${reviewToDelete}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Hiển thị thông báo thành công
+                showAlert('success', data.message);
+                
+                // Reload trang để cập nhật danh sách
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            } else {
+                showAlert('error', data.error || 'Có lỗi xảy ra khi xóa đánh giá');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Có lỗi xảy ra khi xóa đánh giá');
+        })
+        .finally(() => {
+            $('#deleteModal').modal('hide');
+            reviewToDelete = null;
+        });
+    }
+});
+
+// Hàm hiển thị thông báo
+function showAlert(type, message) {
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const alertHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="close" data-dismiss="alert">
+                <span>&times;</span>
+            </button>
+        </div>
+    `;
+    
+    // Thêm alert vào đầu trang
+    const container = document.querySelector('.container-fluid');
+    container.insertAdjacentHTML('afterbegin', alertHtml);
+    
+    // Tự động ẩn sau 5 giây
+    setTimeout(() => {
+        const alert = container.querySelector('.alert');
+        if (alert) {
+            alert.remove();
+        }
+    }, 5000);
+}
+
+// Hàm lấy CSRF token từ cookie
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+
+<style>
+.user-info, .product-info {
+    max-width: 200px;
+}
+
+.comment-preview {
+    max-width: 300px;
+    word-wrap: break-word;
+}
+
+.rating-display {
+    white-space: nowrap;
+}
+
+.date-info {
+    font-size: 0.9em;
+}
+
+.info-box {
+    background: #fff;
+    border-radius: 0.25rem;
+    box-shadow: 0 0 1px rgba(0,0,0,.125), 0 1px 3px rgba(0,0,0,.2);
+    display: flex;
+    margin-bottom: 1rem;
+    min-height: 80px;
+    padding: 0.5rem;
+    position: relative;
+    width: 100%;
+}
+
+.info-box-icon {
+    align-items: center;
+    border-radius: 0.25rem;
+    display: flex;
+    font-size: 1.875rem;
+    justify-content: center;
+    text-align: center;
+    width: 70px;
+}
+
+.info-box-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-left: 1rem;
+}
+
+.info-box-text {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.info-box-number {
+    display: block;
+    font-weight: 700;
+    font-size: 1.5rem;
+}
+
+.bg-info {
+    background-color: #17a2b8 !important;
+    color: #fff;
+}
+
+.bg-success {
+    background-color: #28a745 !important;
+    color: #fff;
+}
+
+.bg-warning {
+    background-color: #ffc107 !important;
+    color: #212529;
+}
+
+.bg-danger {
+    background-color: #dc3545 !important;
+    color: #fff;
+}
+</style>
+{% endblock %}

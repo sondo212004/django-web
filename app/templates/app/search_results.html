@@ -1,0 +1,401 @@
+{% extends 'app/base.html' %}
+{% load static %}
+
+{% block content %}
+<section class="container" style="margin-top: 40px; margin-bottom: 20px">
+  <div style="position: relative; max-width: 600px; margin: 0 auto">
+    <form
+      method="get"
+      action="{% url 'search_results' %}"
+      class="search-bar"
+      style="display: flex; gap: 10px"
+    >
+      <div style="flex: 1; position: relative">
+        <input
+          type="text"
+          name="q"
+          id="searchInput"
+          placeholder="Tìm kiếm sản phẩm theo tên hoặc mô tả..."
+          value="{{ query }}"
+          style="
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+          "
+          onfocus="this.style.borderColor='#007bff'"
+          onblur="setTimeout(() => hideSuggestions(), 200)"
+          onkeyup="handleSearchInput(this.value)"
+          autocomplete="off"
+        />
+
+        <!-- Dropdown gợi ý -->
+        <div
+          id="suggestionsDropdown"
+          style="
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: none;
+            max-height: 300px;
+            overflow-y: auto;
+          "
+        >
+          <!-- Nội dung gợi ý sẽ được thêm bằng JavaScript -->
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="btn"
+        style="
+          padding: 12px 24px;
+          background: #007bff;
+          color: white;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 16px;
+          transition: background 0.3s;
+        "
+        onmouseover="this.style.background='#0056b3'"
+        onmouseout="this.style.background='#007bff'"
+      >
+        🔍 Tìm kiếm
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- Breadcrumb -->
+<section class="container" style="margin-bottom: 20px">
+  <nav style="font-size: 14px; color: #666">
+    <a href="{% url 'home' %}" style="color: #007bff; text-decoration: none">Trang chủ</a>
+    <span style="margin: 0 8px">›</span>
+    <span>Tìm kiếm</span>
+  </nav>
+</section>
+
+<!-- Kết quả tìm kiếm -->
+<section class="container">
+  <div class="section-head">
+    {% if query %}
+    <h2>Kết quả tìm kiếm cho: "{{ query }}"</h2>
+    <p style="color: #666; margin-top: 8px">
+      Tìm thấy {{ products|length }} sản phẩm
+      {% if products|length > 0 %}
+      <span style="margin-left: 16px; color: #28a745">✓ Có kết quả</span>
+      {% endif %}
+    </p>
+    {% else %}
+    <h2>Tìm kiếm sản phẩm</h2>
+    <p style="color: #666; margin-top: 8px">Nhập từ khóa để tìm kiếm sản phẩm</p>
+    {% endif %}
+  </div>
+
+  <!-- Filters -->
+  {% if products|length > 0 %}
+  <div style="margin-bottom: 24px; padding: 16px; background: #f8f9fa; border-radius: 8px">
+    <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap">
+      <span style="font-weight: 500; color: #333">Lọc theo:</span>
+      
+      <select id="categoryFilter" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: white">
+        <option value="">Tất cả danh mục</option>
+        {% for category in categories %}
+        <option value="{{ category.id }}" {% if selected_category == category.id %}selected{% endif %}>
+          {{ category.name }}
+        </option>
+        {% endfor %}
+      </select>
+
+      <select id="priceFilter" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: white">
+        <option value="">Tất cả mức giá</option>
+        <option value="0-100000" {% if price_range == "0-100000" %}selected{% endif %}>Dưới 100.000₫</option>
+        <option value="100000-500000" {% if price_range == "100000-500000" %}selected{% endif %}>100.000₫ - 500.000₫</option>
+        <option value="500000-1000000" {% if price_range == "500000-1000000" %}selected{% endif %}>500.000₫ - 1.000.000₫</option>
+        <option value="1000000-" {% if price_range == "1000000-" %}selected{% endif %}>Trên 1.000.000₫</option>
+      </select>
+
+      <select id="sortFilter" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: white">
+        <option value="relevance" {% if sort_by == "relevance" %}selected{% endif %}>Liên quan nhất</option>
+        <option value="price_asc" {% if sort_by == "price_asc" %}selected{% endif %}>Giá thấp đến cao</option>
+        <option value="price_desc" {% if sort_by == "price_desc" %}selected{% endif %}>Giá cao đến thấp</option>
+        <option value="name_asc" {% if sort_by == "name_asc" %}selected{% endif %}>Tên A-Z</option>
+        <option value="name_desc" {% if sort_by == "name_desc" %}selected{% endif %}>Tên Z-A</option>
+      </select>
+
+      <button onclick="applyFilters()" style="padding: 8px 16px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer">
+        Áp dụng
+      </button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Products Grid -->
+  <div class="grid">
+    {% for product in products %}
+    <article
+      class="card"
+      style="cursor: pointer; transition: transform 0.3s"
+      onmouseover="this.style.transform='translateY(-4px)'"
+      onmouseout="this.style.transform='translateY(0)'"
+      onclick="window.location.href='{% url 'product_detail' product.id %}'"
+    >
+      <div class="p-img">
+        {% if product.image_url %}
+        <img
+          src="{{ product.image_url }}"
+          alt="{{ product.name }}"
+          width="150"
+          style="
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+          "
+        />
+        {% else %}
+        <div
+          style="
+            width: 100%;
+            height: 200px;
+            background: #f5f5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            color: #666;
+          "
+        >
+          <span>Chưa có ảnh</span>
+        </div>
+        {% endif %}
+      </div>
+      <div class="p-body">
+        <h3 class="p-title">{{ product.name }}</h3>
+        {% if product.brand %}
+        <div style="font-size: 12px; color: #666; margin-bottom: 4px">{{ product.brand }}</div>
+        {% endif %}
+        <div class="p-meta">
+          <div class="stars">★★★★★</div>
+          <div class="price">{{ product.price|floatformat:0 }}₫</div>
+        </div>
+        {% if product.variants.all %}
+        <button
+          class="btn add"
+          onclick="event.stopPropagation(); window.location.href='{% url 'product_detail' product.id %}'"
+        >
+          👁️ Xem chi tiết
+        </button>
+        {% else %}
+        <button
+          class="btn add"
+          onclick="event.stopPropagation(); addToCart({{ product.id }})"
+        >
+          🛒 Thêm vào giỏ
+        </button>
+        {% endif %}
+      </div>
+    </article>
+    {% empty %}
+    <div style="text-align: center; padding: 60px 20px; color: #666; grid-column: 1 / -1">
+      {% if query %}
+      <div style="font-size: 48px; margin-bottom: 16px">🔍</div>
+      <h3>Không tìm thấy sản phẩm nào</h3>
+      <p>Không có sản phẩm nào phù hợp với từ khóa "{{ query }}"</p>
+      <div style="margin-top: 24px">
+        <p style="margin-bottom: 12px">💡 Gợi ý:</p>
+        <ul style="text-align: left; display: inline-block; color: #666">
+          <li>Kiểm tra lại chính tả</li>
+          <li>Thử từ khóa khác</li>
+          <li>Sử dụng từ khóa ngắn gọn hơn</li>
+          <li>Thử tìm theo thương hiệu</li>
+        </ul>
+      </div>
+      <p style="margin-top: 24px">
+        <a href="{% url 'home' %}" style="color: #007bff; text-decoration: none; font-weight: 500"
+          >← Quay lại trang chủ</a
+        >
+      </p>
+      {% else %}
+      <div style="font-size: 48px; margin-bottom: 16px">🔍</div>
+      <h3>Nhập từ khóa để tìm kiếm</h3>
+      <p>Hãy nhập từ khóa vào ô tìm kiếm ở trên để tìm sản phẩm bạn muốn</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination (nếu cần) -->
+  {% if products|length > 12 %}
+  <div style="text-align: center; margin-top: 40px">
+    <button style="padding: 12px 24px; background: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer">
+      Xem thêm sản phẩm
+    </button>
+  </div>
+  {% endif %}
+</section>
+
+{% endblock content %}
+
+{% csrf_token %}
+<script>
+  // Lấy CSRF token
+  function getCSRFToken() {
+    return document.querySelector("[name=csrfmiddlewaretoken]").value;
+  }
+
+  function addToCart(productId) {
+    fetch("/cart/add/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRFToken": getCSRFToken(),
+      },
+      body: `product_id=${productId}&quantity=1`,
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success) {
+          const button = event.target;
+          const originalText = button.innerHTML;
+          button.innerHTML = "✅ Đã thêm!";
+          button.style.background = "#28a745";
+          setTimeout(() => {
+            button.innerHTML = originalText;
+            button.style.background = "";
+          }, 2000);
+
+          const cartBadge = document.querySelector(".badge");
+          if (cartBadge && data.cart_total) {
+            cartBadge.textContent = data.cart_total;
+          }
+        } else {
+          alert(data.error || "Có lỗi xảy ra");
+        }
+      })
+      .catch((error) => {
+        console.error("Error:", error);
+        alert("Có lỗi xảy ra khi thêm vào giỏ hàng");
+      });
+  }
+
+  // Xử lý tìm kiếm gợi ý
+  let searchTimeout;
+  function handleSearchInput(query) {
+    clearTimeout(searchTimeout);
+
+    if (query.length < 2) {
+      hideSuggestions();
+      return;
+    }
+
+    searchTimeout = setTimeout(() => {
+      fetch(`/api/search-suggestions/?q=${encodeURIComponent(query)}`)
+        .then((response) => response.json())
+        .then((data) => {
+          showSuggestions(data.suggestions);
+        })
+        .catch((error) => {
+          console.error("Search error:", error);
+        });
+    }, 300);
+  }
+
+  function showSuggestions(suggestions) {
+    const dropdown = document.getElementById("suggestionsDropdown");
+
+    if (suggestions.length === 0) {
+      hideSuggestions();
+      return;
+    }
+
+    dropdown.innerHTML = "";
+
+    suggestions.forEach((item) => {
+      const suggestionItem = document.createElement("div");
+      suggestionItem.style.cssText = `
+        padding: 12px 16px;
+        border-bottom: 1px solid #f0f0f0;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: background 0.2s;
+      `;
+
+      suggestionItem.innerHTML = `
+        <div style="width: 40px; height: 40px; background: #f8f9fa; border-radius: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+          ${
+            item.image
+              ? `<img src="${item.image}" style="width: 100%; height: 100%; object-fit: cover;">`
+              : "📦"
+          }
+        </div>
+        <div style="flex: 1">
+          <div style="font-weight: 500; color: #333;">${item.name}</div>
+          <div style="font-size: 14px; color: #666;">${item.price.toLocaleString()}₫ ${
+        item.brand ? "• " + item.brand : ""
+      }</div>
+          ${item.category ? `<div style="font-size: 12px; color: #999;">${item.category}</div>` : ""}
+        </div>
+        <div style="font-size: 12px; color: #007bff;">Xem</div>
+      `;
+
+      suggestionItem.onmouseover = () =>
+        (suggestionItem.style.background = "#f8f9fa");
+      suggestionItem.onmouseout = () =>
+        (suggestionItem.style.background = "white");
+
+      suggestionItem.onclick = () => {
+        document.getElementById("searchInput").value = item.name;
+        hideSuggestions();
+        document.querySelector("form.search-bar").submit();
+      };
+
+      dropdown.appendChild(suggestionItem);
+    });
+
+    dropdown.style.display = "block";
+  }
+
+  function hideSuggestions() {
+    const dropdown = document.getElementById("suggestionsDropdown");
+    dropdown.style.display = "none";
+  }
+
+  // Áp dụng filters
+  function applyFilters() {
+    const category = document.getElementById('categoryFilter').value;
+    const priceRange = document.getElementById('priceFilter').value;
+    const sortBy = document.getElementById('sortFilter').value;
+    const query = document.getElementById('searchInput').value;
+    
+    const params = new URLSearchParams();
+    if (query) params.append('q', query);
+    if (category) params.append('category', category);
+    if (priceRange) params.append('price', priceRange);
+    if (sortBy) params.append('sort', sortBy);
+    
+    window.location.href = `{% url 'search_results' %}?${params.toString()}`;
+  }
+
+  // Ẩn gợi ý khi click bên ngoài
+  document.addEventListener("click", function (event) {
+    const searchContainer = document.querySelector(".search-bar").parentElement;
+    if (!searchContainer.contains(event.target)) {
+      hideSuggestions();
+    }
+  });
+</script>

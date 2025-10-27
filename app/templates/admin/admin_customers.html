@@ -1,0 +1,634 @@
+{% extends 'admin/base_admin.html' %}
+{% load static %}
+
+{% block title %}Quản lý khách hàng - Admin Panel - ShopWear{% endblock %}
+{% block page_title %}Quản lý khách hàng{% endblock %}
+{% block page_subtitle %}Quản lý thông tin khách hàng, theo dõi hoạt động và hỗ trợ tối ưu{% endblock %}
+
+{% block page_actions %}
+{% endblock %}
+
+{% block content %}
+<!-- Statistics Overview -->
+<div class="stats-overview">
+  <div class="stat-item">
+    <div class="stat-number">{{ customers.count }}</div>
+    <div class="stat-label">Tổng khách hàng</div>
+        </div>
+  <div class="stat-item">
+    <div class="stat-number">{{ active_customers }}</div>
+    <div class="stat-label">Hoạt động</div>
+          </div>
+  <div class="stat-item">
+    <div class="stat-number">{{ new_customers }}</div>
+    <div class="stat-label">Mới tháng này</div>
+        </div>
+  <div class="stat-item">
+    <div class="stat-number">{{ total_revenue|floatformat:0 }}₫</div>
+    <div class="stat-label">Tổng doanh thu</div>
+      </div>
+    </div>
+
+<!-- Customers Table -->
+<div class="content-card">
+  <div class="card-header">
+    <h3 class="card-title">Danh sách khách hàng</h3>
+    <div class="card-actions">
+      <input type="text" placeholder="Tìm kiếm khách hàng..." class="search-input" id="searchInput">
+      <select class="filter-select" id="statusFilter">
+        <option value="">Tất cả khách hàng</option>
+        <option value="new">Mới đăng ký</option>
+        <option value="active">Có đơn hàng</option>
+      </select>
+        </div>
+      </div>
+
+  <div class="table-container">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Khách hàng</th>
+          <th>Email</th>
+          <th>Số điện thoại</th>
+          <th>Đơn hàng</th>
+          <th>Tổng chi tiêu</th>
+          <th>Ngày đăng ký</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for customer in customers %}
+        <tr>
+          <td>
+            <div class="customer-info">
+              <div class="customer-avatar">
+                <div class="no-avatar">{{ customer.username|first|upper }}</div>
+              </div>
+              <div class="customer-details">
+                <div class="customer-name">{{ customer.username }}</div>
+                <div class="customer-id">ID: #{{ customer.id }}</div>
+                {% if customer.first_name and customer.last_name %}
+                <div class="customer-fullname">{{ customer.first_name }} {{ customer.last_name }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="customer-email">{{ customer.email }}</div>
+          </td>
+          <td>
+            <div class="customer-phone">
+              {% if customer.phone %}
+              {{ customer.phone }}
+              {% else %}
+              <span class="text-muted">Chưa cập nhật</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <div class="order-count">{{ customer.orders.count }} đơn</div>
+          </td>
+          <td>
+            <div class="total-spent">
+              {% if customer.total_spent > 0 %}
+                {{ customer.total_spent|floatformat:0 }}₫
+              {% else %}
+                <span class="text-muted">Chưa có đơn hàng</span>
+              {% endif %}
+        </div>
+          </td>
+          <td>
+            <div class="join-date">{{ customer.created_at|date:"d/m/Y" }}</div>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <a href="{% url 'profile' %}" class="btn btn-secondary btn-sm">
+                <span>👁️</span>
+                <span>Xem</span>
+              </a>
+              <button onclick="toggleCustomerStatus({{ customer.id }}, {{ customer.is_active|yesno:'false,true' }})" class="btn btn-primary btn-sm">
+                <span>{% if customer.is_active %}🚫{% else %}✅{% endif %}</span>
+                <span>{% if customer.is_active %}Khóa{% else %}Mở{% endif %}</span>
+              </button>
+              <button onclick="sendMessage({{ customer.id }}, '{{ customer.username|escapejs }}')" class="btn btn-secondary btn-sm">
+                <span>💬</span>
+                <span>Nhắn tin</span>
+              </button>
+          </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="7" class="empty-state">
+            <div class="empty-content">
+              <div class="empty-icon">👥</div>
+              <div class="empty-title">Chưa có khách hàng nào</div>
+              <div class="empty-description">Khách hàng sẽ hiển thị ở đây khi họ đăng ký tài khoản</div>
+          </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+        </div>
+      </div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .stats-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .stat-item {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+          color: white;
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    transition: all 0.3s ease;
+          position: relative;
+          overflow: hidden;
+  }
+
+  .stat-item:nth-child(2) {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    box-shadow: 0 8px 25px rgba(240, 147, 251, 0.3);
+  }
+
+  .stat-item:nth-child(3) {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3);
+  }
+
+  .stat-item:nth-child(4) {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    box-shadow: 0 8px 25px rgba(67, 233, 123, 0.3);
+  }
+
+  .stat-item:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+  }
+
+  .stat-item:nth-child(2):hover {
+    box-shadow: 0 12px 35px rgba(240, 147, 251, 0.4);
+  }
+
+  .stat-item:nth-child(3):hover {
+    box-shadow: 0 12px 35px rgba(79, 172, 254, 0.4);
+  }
+
+  .stat-item:nth-child(4):hover {
+    box-shadow: 0 12px 35px rgba(67, 233, 123, 0.4);
+  }
+
+  .stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    color: white;
+              margin-bottom: 8px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  .stat-label {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.9);
+              font-weight: 500;
+  }
+
+  .content-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #e2e8f0;
+          border-radius: 20px;
+          padding: 32px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+  }
+
+  .content-card:hover {
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+  }
+
+  .card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+          padding-bottom: 20px;
+          border-bottom: 2px solid #f1f3f4;
+  }
+
+  .card-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .search-input {
+              padding: 12px 16px;
+              border: 2px solid #e1e5e9;
+              border-radius: 12px;
+              font-size: 14px;
+              min-width: 250px;
+    background: white;
+              transition: all 0.3s ease;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    transform: translateY(-1px);
+  }
+
+  .filter-select {
+              padding: 12px 16px;
+              border: 2px solid #e1e5e9;
+              border-radius: 12px;
+              font-size: 14px;
+              background: white;
+              cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .filter-select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+  }
+
+  .table-container {
+    overflow-x: auto;
+            border-radius: 16px;
+    border: 2px solid #e1e5e9;
+    background: white;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+  }
+
+  .table th {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 20px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: white;
+    border: none;
+    font-size: 14px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  .table th:first-child {
+    border-top-left-radius: 14px;
+  }
+
+  .table th:last-child {
+    border-top-right-radius: 14px;
+  }
+
+  .table td {
+    padding: 20px 16px;
+    border-bottom: 1px solid #f1f3f4;
+    vertical-align: middle;
+    transition: all 0.2s ease;
+  }
+
+  .table tbody tr:hover {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f3f4 100%);
+    transform: scale(1.01);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  }
+
+  .table tbody tr:hover td {
+    border-color: #e1e5e9;
+  }
+
+  .customer-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .customer-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+            overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .no-avatar {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  color: white;
+    font-weight: 600;
+    font-size: 18px;
+  }
+
+  .customer-details {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .customer-name {
+                  font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .customer-id {
+                    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 2px;
+  }
+
+  .customer-fullname {
+                    font-size: 12px;
+    color: #64748b;
+  }
+
+  .customer-email {
+    font-size: 14px;
+    color: #64748b;
+    word-break: break-all;
+  }
+
+  .customer-phone {
+    font-size: 14px;
+    color: #64748b;
+  }
+
+  .order-count {
+                font-size: 14px;
+    color: #64748b;
+  }
+
+  .total-spent {
+                font-weight: 600;
+    color: #059669;
+    font-size: 16px;
+  }
+
+  .join-date {
+                font-size: 14px;
+    color: #64748b;
+  }
+
+  .text-muted {
+    color: #9ca3af;
+    font-style: italic;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .empty-state {
+            text-align: center;
+    padding: 60px 20px;
+  }
+
+  .empty-content {
+              max-width: 400px;
+    margin: 0 auto;
+  }
+
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.6;
+  }
+
+  .empty-title {
+    font-size: 18px;
+              font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+  }
+
+  .empty-description {
+    color: #6b7280;
+  }
+
+  @media (max-width: 768px) {
+    .stats-overview {
+      grid-template-columns: 1fr;
+    }
+
+    .card-header {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .card-actions {
+      flex-direction: column;
+    }
+
+    .search-input {
+      min-width: auto;
+    }
+
+    .action-buttons {
+      flex-direction: column;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function toggleCustomerStatus(customerId, newStatus) {
+    const action = newStatus ? 'mở khóa' : 'khóa';
+    if (confirm(`Bạn có chắc muốn ${action} tài khoản khách hàng này?`)) {
+      const button = event.target;
+      const originalText = button.innerHTML;
+      button.innerHTML = "⏳ Đang cập nhật...";
+      button.disabled = true;
+
+      // Gọi API cập nhật trạng thái khách hàng
+      fetch('/admin/toggle-customer-status/', {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+        },
+        body: `customer_id=${customerId}&is_active=${newStatus}`,
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          showNotification(data.message, "success");
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        } else {
+          showNotification(data.error || "Có lỗi xảy ra khi cập nhật khách hàng", "error");
+          button.innerHTML = originalText;
+          button.disabled = false;
+        }
+      })
+      .catch(error => {
+        console.error("Error:", error);
+        showNotification("Có lỗi xảy ra khi cập nhật khách hàng", "error");
+        button.innerHTML = originalText;
+        button.disabled = false;
+      });
+    }
+  }
+
+  function sendMessage(customerId, customerName) {
+    const message = prompt(`Nhập tin nhắn cho khách hàng ${customerName}:`);
+    if (message && message.trim()) {
+      // Gọi API gửi tin nhắn
+      fetch('/admin/send-customer-message/', {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value,
+        },
+        body: `customer_id=${customerId}&message=${encodeURIComponent(message)}`,
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          showNotification(data.message, "success");
+        } else {
+          showNotification(data.error || "Có lỗi xảy ra khi gửi tin nhắn", "error");
+        }
+      })
+      .catch(error => {
+        console.error("Error:", error);
+        showNotification("Có lỗi xảy ra khi gửi tin nhắn", "error");
+      });
+    }
+  }
+
+  function showNotification(message, type = "info") {
+    const notification = document.createElement("div");
+    notification.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+      z-index: 10000;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transform: translateX(400px);
+      transition: all 0.3s ease;
+      max-width: 400px;
+    `;
+
+    if (type === "success") {
+      notification.style.background = "#10b981";
+    } else if (type === "error") {
+      notification.style.background = "#ef4444";
+    } else {
+      notification.style.background = "#3b82f6";
+    }
+
+    notification.innerHTML = `
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span>${type === "success" ? "✅" : type === "error" ? "❌" : "ℹ️"}</span>
+        <span>${message}</span>
+      </div>
+    `;
+
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+      notification.style.transform = "translateX(0)";
+    }, 100);
+
+    setTimeout(() => {
+      notification.style.transform = "translateX(400px)";
+      setTimeout(() => {
+        if (notification.parentNode) {
+          notification.parentNode.removeChild(notification);
+        }
+      }, 300);
+    }, 5000);
+  }
+
+  // Search functionality
+  document.getElementById('searchInput').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+      const customerName = row.querySelector('.customer-name').textContent.toLowerCase();
+      const customerEmail = row.querySelector('.customer-email').textContent.toLowerCase();
+      if (customerName.includes(searchTerm) || customerEmail.includes(searchTerm)) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  });
+
+  // Filter functionality
+  document.getElementById('statusFilter').addEventListener('change', function(e) {
+    const filterValue = e.target.value;
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+      if (filterValue === '') {
+        row.style.display = '';
+      } else if (filterValue === 'new') {
+        // Filter for customers registered in the last 30 days
+        const joinDate = row.querySelector('.join-date').textContent;
+        // This would need server-side logic to determine "new" customers
+        row.style.display = '';
+      } else if (filterValue === 'active') {
+        // Filter for customers with orders
+        const orderCount = row.querySelector('.order-count').textContent;
+        if (orderCount.includes('0')) {
+          row.style.display = 'none';
+        } else {
+          row.style.display = '';
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}
